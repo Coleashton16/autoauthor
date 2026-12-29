@@ -604,6 +604,9 @@
       authMode: "login",
       books: [],
       libraryBookIds: [],
+      readingProgress: {},
+      readingProgressTimer: null,
+      pendingReadingProgressUid: null,
       marketplaceBooks: [],
       marketplaceQuery: "",
       pwaDeferredPrompt: null,
@@ -795,6 +798,10 @@
 
     onAuthStateChanged(auth, async (user) => {
       $("auth-loading").classList.add("hidden");
+      if (state.user?.uid !== user?.uid) {
+        clearPendingReadingProgressWrite();
+        state.readingProgress = {};
+      }
       state.user = user;
       if (user) {
         $("auth-view").classList.add("hidden");
@@ -828,8 +835,10 @@
       try {
         // 1. Load saved shelf IDs from users/{uid}/settings/shelf
         const shelfSnap = await getDoc(doc(db, "users", state.user.uid, "settings", "shelf"));
-        const savedIds = shelfSnap.exists() ? (shelfSnap.data().bookIds || []) : [];
+        const shelfData = shelfSnap.exists() ? (shelfSnap.data() || {}) : {};
+        const savedIds = shelfData.bookIds || [];
         state.libraryBookIds = savedIds;
+        state.readingProgress = shelfData.readingProgress && typeof shelfData.readingProgress === "object" ? shelfData.readingProgress : {};
 
         const byId = new Map();
 
@@ -851,6 +860,10 @@
         }
 
         const list = Array.from(byId.values());
+        for (const book of list) {
+          const savedIndex = state.readingProgress?.[book.id];
+          book.readingChapterIndex = savedIndex != null && Number.isFinite(Number(savedIndex)) ? Number(savedIndex) : 0;
+        }
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         state.books = list;
         renderLibrary();
@@ -1058,7 +1071,7 @@
       try {
         await setDoc(
           doc(db, "users", state.user.uid, "settings", "shelf"),
-          { bookIds: nextIds, updatedAt: Date.now() },
+          { bookIds: nextIds, readingProgress: state.readingProgress || {}, updatedAt: Date.now() },
           { merge: true }
         );
         await loadLibrary();
@@ -1142,12 +1155,50 @@
     });
 
     // --- READER (Paginated Real-Book Mode + One-Time Full-Screen Cover) ---
+    function scheduleReadingProgressWrite() {
+      if (!state.user) return;
+      state.pendingReadingProgressUid = state.user.uid;
+      if (state.readingProgressTimer) clearTimeout(state.readingProgressTimer);
+      state.readingProgressTimer = setTimeout(() => {
+        state.readingProgressTimer = null;
+        flushReadingProgressWrite();
+      }, 900);
+    }
+    async function flushReadingProgressWrite() {
+      if (state.readingProgressTimer) {
+        clearTimeout(state.readingProgressTimer);
+        state.readingProgressTimer = null;
+      }
+      const uid = state.pendingReadingProgressUid;
+      if (!uid || !state.user || state.user.uid !== uid) return;
+      const readingProgress = { ...(state.readingProgress || {}) };
+      state.pendingReadingProgressUid = null;
+      try {
+        await setDoc(
+          doc(db, "users", uid, "settings", "shelf"),
+          { readingProgress, updatedAt: Date.now() },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error("Failed to save reading progress:", err);
+      }
+    }
+    function clearPendingReadingProgressWrite() {
+      if (state.readingProgressTimer) {
+        clearTimeout(state.readingProgressTimer);
+        state.readingProgressTimer = null;
+      }
+      state.pendingReadingProgressUid = null;
+    }
     async function saveReadingProgress(book, chapterIndex) {
       if (!state.user || !book) return;
       book.readingChapterIndex = chapterIndex;
       const idx = state.books.findIndex((b) => b.id === book.id);
       if (idx !== -1) state.books[idx].readingChapterIndex = chapterIndex;
       renderLibrary();
+      state.readingProgress = state.readingProgress || {};
+      state.readingProgress[book.id] = chapterIndex;
+      scheduleReadingProgressWrite();
     }
 
     function dismissCoverSplash() {
@@ -1303,9 +1354,13 @@
     });
 
     $("reader-close-btn")?.addEventListener("click", () => {
+      flushReadingProgressWrite();
       stopAudiobook();
       $("reader-modal")?.classList.add("hidden");
       $("reader-modal")?.classList.remove("flex");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushReadingProgressWrite();
     });
     $("reader-settings-btn")?.addEventListener("click", () => $("reader-options-panel")?.classList.toggle("hidden"));
     $("reader-mobile-select")?.addEventListener("change", (e) => {
