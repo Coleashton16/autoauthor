@@ -1,0 +1,29 @@
+name: Auto-Generate & Publish Book
+
+on:
+  schedule:
+    - cron: '0 */12 * * *' # Runs at 00:00 and 12:00 UTC every day
+  workflow_dispatch:       # Lets you trigger a run manually anytime
+
+jobs:
+  generate-book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install firebase-admin
+
+      - name: Run Book Generation Engine
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/generate-book.mjs
