@@ -84,7 +84,15 @@
       width: 14px;
       background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.22) 45%, rgba(255,255,255,0.05) 75%, transparent 100%);
       pointer-events: none;
+      z-index: 20;
     }
+    .book-cover-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+    .book-cover-art svg { width: 100%; height: 100%; display: block; }
+    .book-cover.has-cover { padding: 0; }
+    .book-cover.has-cover .cover-fallback { display: none; }
+    .book-cover.has-cover .cover-ui { background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.6)); backdrop-filter: blur(2px); padding: 8px 10px; }
+    #reader-cover-preview { aspect-ratio: 2 / 3; }
+    #reader-cover-preview svg { width: 100%; height: 100%; display: block; }
 
     /* Calm breathing shimmer for actively generating book on shelf */
     @keyframes calmPulse {
@@ -475,11 +483,12 @@
         <div class="w-full h-1.5 bg-ink-800 rounded-full overflow-hidden">
           <div id="console-progress-bar" class="h-full bg-paper-100 transition-all duration-500 rounded-full" style="width: 0%"></div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <div id="stage-pill-OUTLINING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>1. Outlining</div>
           <div id="stage-pill-DRAFTING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>2. Drafting</div>
           <div id="stage-pill-EDITING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>3. Editing</div>
           <div id="stage-pill-SUMMARIZING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>4. Summarizing</div>
+          <div id="stage-pill-HUMANIZING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>5. Humanizing</div>
         </div>
       </div>
 
@@ -539,7 +548,7 @@
           </div>
         </div>
 
-        <!-- 4 Specialized Agents -->
+        <!-- 6 Specialized Agents -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
             <div class="text-xs font-medium text-paper-100">1. Architect <span class="text-paper-500 font-normal">· World Bible & Scene Beats</span></div>
@@ -576,6 +585,127 @@
             </div>
             <textarea id="agent-summarizer-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
           </div>
+
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">5. Cover Designer <span class="text-paper-500 font-normal">· Book Cover Design</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-coverDesigner-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-coverDesigner-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-coverDesigner-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+            <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition">
+              <input id="toggle-cover-designer" type="checkbox" class="w-4 h-4 rounded accent-paper-100" />
+              <div class="text-xs">
+                <div class="font-medium text-paper-100">Enable Cover Designer</div>
+                <div class="text-paper-500">Automatically design a cover when a book is finished, and show the Design Cover button in the Reader</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">6. Humanizer <span class="text-paper-500 font-normal">· Human Voice &amp; Proofread Pass</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-humanizer-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-humanizer-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-humanizer-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+            <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition">
+              <input id="toggle-humanizer" type="checkbox" class="w-4 h-4 rounded accent-paper-100" />
+              <div class="text-xs">
+                <div class="font-medium text-paper-100">Enable Humanizer</div>
+                <div class="text-paper-500">Automatically humanize every chapter when a book is finished, and show the Humanize button in the Reader. Removes all em dashes and proofreads for a human voice.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Audiobook / Text-to-Speech -->
+        <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+          <div class="text-xs font-medium text-paper-100">Audiobook <span class="text-paper-500 font-normal">· Text-to-Speech Listen</span></div>
+          <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition">
+            <input id="toggle-audiobook" type="checkbox" class="w-4 h-4 rounded accent-paper-100" />
+            <div class="text-xs">
+              <div class="font-medium text-paper-100">Enable Audiobook</div>
+              <div class="text-paper-500">Show the Listen button in the Reader for completed books. Audio is generated chunk-by-chunk while you listen, so you only pay for what you hear.</div>
+            </div>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="setting-tts-model" class="block text-[11px] text-paper-400 mb-1.5">TTS Model (Engine)</label>
+              <input id="setting-tts-model" type="text" list="tts-model-suggestions" placeholder="e.g. openai/gpt-4o-mini-tts" autocomplete="off" spellcheck="false"
+                class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
+              <datalist id="tts-model-suggestions">
+                <option value="openai/gpt-4o-mini-tts"></option>
+                <option value="openai/tts-1"></option>
+                <option value="openai/tts-1-hd"></option>
+                <option value="qwen/qwen-audio-3.1-tts-flash"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="setting-tts-voice" class="block text-[11px] text-paper-400 mb-1.5">Voice</label>
+              <input id="setting-tts-voice" type="text" list="tts-voice-suggestions" placeholder="e.g. alloy" autocomplete="off" spellcheck="false"
+                class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
+              <datalist id="tts-voice-suggestions">
+                <option value="alloy"></option>
+                <option value="echo"></option>
+                <option value="fable"></option>
+                <option value="onyx"></option>
+                <option value="nova"></option>
+                <option value="shimmer"></option>
+                <option value="coral"></option>
+                <option value="verse"></option>
+                <option value="longanhuan_v3.1"></option>
+                <option value="Cherry"></option>
+                <option value="Ethan"></option>
+                <option value="Nofish"></option>
+                <option value="Bella"></option>
+                <option value="Jennifer"></option>
+                <option value="Ryan"></option>
+                <option value="Katerina"></option>
+                <option value="Aiden"></option>
+                <option value="Kieran"></option>
+                <option value="Mia"></option>
+                <option value="Mochi"></option>
+                <option value="Bellona"></option>
+                <option value="Vincent"></option>
+                <option value="Bunny"></option>
+                <option value="Neil"></option>
+                <option value="Eldric"></option>
+                <option value="Serena"></option>
+                <option value="Uncle_Fu"></option>
+                <option value="Dylan"></option>
+                <option value="Eric"></option>
+                <option value="Maya"></option>
+                <option value="Tina"></option>
+                <option value="Vivian"></option>
+                <option value="Moon"></option>
+                <option value="Maia"></option>
+                <option value="Kai"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="space-y-2 pt-1">
+            <label for="setting-tts-reading-style" class="block text-[11px] text-paper-400">Reading Style Prompt <span class="text-paper-500">(one sentence, applied to every book)</span></label>
+            <input id="setting-tts-reading-style" type="text" maxlength="200" placeholder="e.g. Read quietly, like a bedtime story." autocomplete="off" spellcheck="false"
+              class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
+            <p class="text-[11px] text-paper-500">Sent as a reading instruction (not read aloud) on every Listen and Preview. Leave blank for neutral reading.</p>
+          </div>
+          <div class="space-y-2 pt-1">
+            <label for="custom-tts-voice-input" class="block text-[11px] text-paper-400">Custom Voices <span class="text-paper-500">(saved to your account, shown for every model)</span></label>
+            <div class="flex gap-2">
+              <input id="custom-tts-voice-input" type="text" placeholder="e.g. longanhuan_v3.1 or my-clone-voice" autocomplete="off" spellcheck="false" class="flex-1 px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
+              <button id="add-custom-voice-btn" type="button" class="px-3 py-2 rounded-lg bg-ink-800 hover:bg-ink-700 border border-ink-700 text-xs font-medium text-paper-100 transition shrink-0">Add Voice</button>
+            </div>
+            <div id="custom-tts-voices-list" class="flex flex-wrap gap-1.5"></div>
+            <p id="custom-tts-voices-empty" class="text-[11px] text-paper-500">No custom voices yet. Add any voice ID your provider accepts, then click it to use it.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="preview-tts-voice-btn" type="button" class="px-3 py-2 rounded-lg bg-paper-50 hover:bg-paper-100 text-ink-950 text-xs font-medium transition">Preview Voice</button>
+            <button id="stop-tts-preview-btn" type="button" class="hidden px-3 py-2 rounded-lg bg-ink-800 hover:bg-ink-700 border border-ink-700 text-xs font-medium text-paper-100 transition">Stop Preview</button>
+            <span id="tts-preview-status" class="text-[11px] text-paper-500">Preview uses the model and voice above with a short sample line.</span>
+            <audio id="tts-preview-audio" preload="none" class="hidden"></audio>
+          </div>
+          <p class="text-[11px] text-paper-500">Enter any OpenRouter TTS model slug and voice your key can access. Suggestions are optional; custom values are saved as typed. Custom voices you add are saved to users/{uid}/settings/config and appear in the voice suggestions. Uses your existing OpenRouter API key. No audio is saved to Firestore.</p>
         </div>
 
         <div class="flex justify-end pt-2">
@@ -622,7 +752,11 @@
 
         <!-- Export Dropdown / Buttons -->
         <div class="flex items-center gap-1">
+          <button id="listen-book-btn" class="hidden px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Listen</button>
           <button id="export-md-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">.MD</button>
+          <button id="export-epub-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">.EPUB</button>
+          <button id="design-cover-btn" class="hidden px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Design Cover</button>
+          <button id="humanize-book-btn" class="hidden px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Humanize</button>
           <button id="export-txt-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">.TXT</button>
           <button id="export-html-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Print HTML</button>
         </div>
@@ -652,6 +786,7 @@
             <select id="reader-mobile-select" class="w-full px-3 py-2 rounded-xl bg-transparent border border-zinc-500/30 text-sm"></select>
           </div>
 
+          <div id="reader-cover-preview" class="hidden max-w-xs mx-auto mb-8 rounded-r-xl overflow-hidden shadow-2xl"></div>
           <div id="reader-chapter-content" class="reader-prose font-serif text-base">
             <!-- Chapter content rendered here -->
           </div>
@@ -668,6 +803,18 @@
           </div>
         </article>
       </div>
+    </div>
+
+    <!-- Audiobook Player Bar -->
+    <div id="audiobook-player-bar" class="hidden shrink-0 border-t border-zinc-500/20 px-4 py-3 items-center gap-2 sm:gap-3 flex-wrap">
+      <audio id="audiobook-audio" preload="none" class="hidden"></audio>
+      <button id="audiobook-play-pause-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Pause</button>
+      <button id="audiobook-prev-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Previous Chapter</button>
+      <button id="audiobook-next-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Next Chapter</button>
+      <button id="audiobook-stop-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Stop</button>
+      <span id="audiobook-chapter-label" class="text-[11px] opacity-75 truncate">Chapter 1</span>
+      <span id="audiobook-voice-label" class="text-[11px] opacity-60 truncate">alloy · openai/tts-1</span>
+      <span id="audiobook-loading-indicator" class="hidden text-[11px] opacity-75">Loading audio…</span>
     </div>
   </div>
 
@@ -746,8 +893,27 @@
           model: "openai/gpt-4o-mini",
           systemPrompt:
             "You are a meticulous literary continuity archivist. Compress each finished chapter into a precise micro-summary, update the macro rolling summary of the entire book, and record any new characters, injuries, deaths, or major world facts in worldBibleDelta. ALWAYS return strict, valid JSON."
+        },
+        coverDesigner: {
+          name: "Cover Designer",
+          model: "openai/gpt-4o-mini",
+          systemPrompt:
+            "You are a bestselling book cover designer. Invent a specific, publishable visual concept fitted to the premise, genre and world bible — never a generic template. Return ONLY valid JSON with palette {background, accent, secondary, text as #rrggbb}, motifKind (celestial|waves|mountains|botanical|arch|eye|city|horizon|key|geometric), motifLabel, tagline, layout (centered|upper|lower|split) and typography (serif|sans|mono). The design will be rendered as drawn SVG artwork and embedded in the EPUB."
+        },
+        humanizer: {
+          name: "Humanizer",
+          model: "anthropic/claude-3.5-sonnet",
+          systemPrompt:
+            "You are a human novelist and proofreader doing a final human pass on a finished book. Rewrite each chapter so it reads as if written by a real person in one sitting, with genuine human emotion, natural rhythm, and lived-in voice. Keep every plot beat, character fact, scene, and the overall length and flow of the chapter. Proofread and fix grammar, awkward phrasing, and repetition. Vary sentence length the way a person does, use contractions and natural dialogue, add small sensory details, and show real feeling instead of telling. Avoid AI cliches, overly perfect parallel structure, and generic filler. NEVER use an em dash, an en dash, or a double hyphen anywhere. Use commas, periods, colons, semicolons, or parentheses instead. Output ONLY the revised chapter prose, with no title, no commentary, and no em dashes."
         }
-      }
+      },
+      enableCoverDesigner: false,
+      enableHumanizer: false,
+      enableAudiobook: false,
+      ttsModel: "openai/gpt-4o-mini-tts",
+      ttsVoice: "alloy",
+      ttsReadingStyle: "",
+      customTtsVoices: []
     };
 
     // -----------------------------------------------------------------------
@@ -774,6 +940,23 @@
         fontSizePx: 18,
         theme: "dark",
         showingBible: false
+      },
+      audiobook: {
+        active: false,
+        playing: false,
+        loading: false,
+        chapterIndex: 0,
+        chunkIndex: 0,
+        chunks: [],
+        currentUrl: null,
+        prefetchedUrl: null,
+        prefetchedPromise: null,
+        prefetchedKey: null,
+        abortController: null,
+        prefetchAbortController: null,
+        previewAbortController: null,
+        previewUrl: null,
+        audio: null
       }
     };
 
@@ -1033,11 +1216,20 @@
           const data = snap.data();
           state.settings = {
             openRouterApiKey: data.openRouterApiKey || "",
+            enableCoverDesigner: Boolean(data.enableCoverDesigner),
+            enableHumanizer: Boolean(data.enableHumanizer),
+            enableAudiobook: Boolean(data.enableAudiobook),
+            ttsModel: typeof data.ttsModel === "string" && data.ttsModel.trim() ? data.ttsModel.trim() : DEFAULT_SETTINGS.ttsModel,
+            ttsVoice: typeof data.ttsVoice === "string" && data.ttsVoice.trim() ? data.ttsVoice.trim() : DEFAULT_SETTINGS.ttsVoice,
+            ttsReadingStyle: typeof data.ttsReadingStyle === "string" ? data.ttsReadingStyle.trim().slice(0, 200) : "",
+            customTtsVoices: Array.isArray(data.customTtsVoices) ? [...new Set(data.customTtsVoices.map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50) : [],
             agents: {
               architect: { ...DEFAULT_SETTINGS.agents.architect, ...(data.agents?.architect || {}) },
               writer: { ...DEFAULT_SETTINGS.agents.writer, ...(data.agents?.writer || {}) },
               editor: { ...DEFAULT_SETTINGS.agents.editor, ...(data.agents?.editor || {}) },
-              summarizer: { ...DEFAULT_SETTINGS.agents.summarizer, ...(data.agents?.summarizer || {}) }
+              summarizer: { ...DEFAULT_SETTINGS.agents.summarizer, ...(data.agents?.summarizer || {}) },
+              coverDesigner: { ...DEFAULT_SETTINGS.agents.coverDesigner, ...(data.agents?.coverDesigner || {}) },
+              humanizer: { ...DEFAULT_SETTINGS.agents.humanizer, ...(data.agents?.humanizer || {}) }
             }
           };
         } else {
@@ -1053,11 +1245,25 @@
     function populateSettingsUI() {
       const s = state.settings;
       $("setting-api-key").value = s.openRouterApiKey || "";
-      for (const role of ["architect", "writer", "editor", "summarizer"]) {
+      for (const role of ["architect", "writer", "editor", "summarizer", "coverDesigner", "humanizer"]) {
         $(`agent-${role}-name`).value = s.agents[role].name;
         $(`agent-${role}-model`).value = s.agents[role].model;
         $(`agent-${role}-prompt`).value = s.agents[role].systemPrompt;
       }
+      const coverToggle = $("toggle-cover-designer");
+      if (coverToggle) coverToggle.checked = Boolean(s.enableCoverDesigner);
+      const humanizerToggle = $("toggle-humanizer");
+      if (humanizerToggle) humanizerToggle.checked = Boolean(s.enableHumanizer);
+      const audiobookToggle = $("toggle-audiobook");
+      if (audiobookToggle) audiobookToggle.checked = Boolean(s.enableAudiobook);
+      const ttsModelInput = $("setting-tts-model");
+      if (ttsModelInput) ttsModelInput.value = s.ttsModel || DEFAULT_SETTINGS.ttsModel;
+      const ttsVoiceInput = $("setting-tts-voice");
+      if (ttsVoiceInput) ttsVoiceInput.value = s.ttsVoice || DEFAULT_SETTINGS.ttsVoice;
+      const ttsReadingStyleInput = $("setting-tts-reading-style");
+      if (ttsReadingStyleInput) ttsReadingStyleInput.value = s.ttsReadingStyle || "";
+      updateTtsVoiceSuggestions(s.ttsModel || DEFAULT_SETTINGS.ttsModel);
+      renderCustomTtsVoices();
 
       const hasKey = Boolean(s.openRouterApiKey && s.openRouterApiKey.trim().length > 8);
       const pill = $("api-key-status-pill");
@@ -1080,6 +1286,13 @@
 
       const updated = {
         openRouterApiKey: $("setting-api-key").value.trim(),
+        enableCoverDesigner: Boolean($("toggle-cover-designer")?.checked),
+        enableHumanizer: Boolean($("toggle-humanizer")?.checked),
+        enableAudiobook: Boolean($("toggle-audiobook")?.checked),
+        ttsModel: $("setting-tts-model")?.value?.trim() || DEFAULT_SETTINGS.ttsModel,
+        ttsVoice: $("setting-tts-voice")?.value?.trim() || DEFAULT_SETTINGS.ttsVoice,
+        ttsReadingStyle: $("setting-tts-reading-style")?.value?.trim().slice(0, 200) || "",
+        customTtsVoices: Array.isArray(state.settings.customTtsVoices) ? [...new Set(state.settings.customTtsVoices.map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50) : [],
         agents: {
           architect: {
             name: $("agent-architect-name").value.trim() || DEFAULT_SETTINGS.agents.architect.name,
@@ -1100,6 +1313,16 @@
             name: $("agent-summarizer-name").value.trim() || DEFAULT_SETTINGS.agents.summarizer.name,
             model: $("agent-summarizer-model").value.trim() || DEFAULT_SETTINGS.agents.summarizer.model,
             systemPrompt: $("agent-summarizer-prompt").value.trim() || DEFAULT_SETTINGS.agents.summarizer.systemPrompt
+          },
+          coverDesigner: {
+            name: $("agent-coverDesigner-name").value.trim() || DEFAULT_SETTINGS.agents.coverDesigner.name,
+            model: $("agent-coverDesigner-model").value.trim() || DEFAULT_SETTINGS.agents.coverDesigner.model,
+            systemPrompt: $("agent-coverDesigner-prompt").value.trim() || DEFAULT_SETTINGS.agents.coverDesigner.systemPrompt
+          },
+          humanizer: {
+            name: $("agent-humanizer-name").value.trim() || DEFAULT_SETTINGS.agents.humanizer.name,
+            model: $("agent-humanizer-model").value.trim() || DEFAULT_SETTINGS.agents.humanizer.model,
+            systemPrompt: $("agent-humanizer-prompt").value.trim() || DEFAULT_SETTINGS.agents.humanizer.systemPrompt
           }
         },
         updatedAt: serverTimestamp()
@@ -1134,7 +1357,7 @@
     $("btn-reset-defaults").addEventListener("click", async () => {
       const ok = await customConfirm(
         "Reset Agent Prompts?",
-        "This restores the default names, models, and system prompts for all 4 agents (your API key will be kept).",
+        "This restores the default names, models, and system prompts for all agents (your API key will be kept).",
         "Reset"
       );
       if (!ok) return;
@@ -1332,13 +1555,14 @@
         OUTLINING: state.settings.agents.architect,
         DRAFTING: state.settings.agents.writer,
         EDITING: state.settings.agents.editor,
-        SUMMARIZING: state.settings.agents.summarizer
+        SUMMARIZING: state.settings.agents.summarizer,
+        HUMANIZING: state.settings.agents.humanizer
       };
       const curAgent = agentMap[book.pipelineStage];
       $("console-agent-label").textContent = curAgent ? `${curAgent.name} (${curAgent.model})` : "—";
       $("console-progress-bar").style.width = `${pct}%`;
 
-      for (const stage of ["OUTLINING", "DRAFTING", "EDITING", "SUMMARIZING"]) {
+      for (const stage of ["OUTLINING", "DRAFTING", "EDITING", "SUMMARIZING", "HUMANIZING"]) {
         const pill = $(`stage-pill-${stage}`);
         if (!pill) continue;
         const active = isRunning && book.pipelineStage === stage;
@@ -1421,7 +1645,7 @@
         if (state.engine.stopRequested) throw new DOMException("Stopped by user", "AbortError");
 
         const timeoutController = new AbortController();
-        const timeoutId = setTimeout(() => timeoutController.abort(), 180000); // 180s timeout
+        const timeoutId = setTimeout(() => timeoutController.abort(), 9000); // 9s timeout
 
         const onUserAbort = () => timeoutController.abort();
         if (state.engine.abortController) {
@@ -2090,6 +2314,12 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
       if (isFinished) {
         logConsole(`[COMPLETE] "${book.title}" finished all ${book.outline.length} chapters!`, "success");
         showToast(`"${book.title}" is complete and ready to read.`, "success");
+        if (state.settings.enableHumanizer) {
+          try { await runHumanizerPass(book); } catch (humanizeErr) { logConsole(`[HUMANIZER] Auto humanize failed: ${humanizeErr.message}`, "warn"); }
+        }
+        if (state.settings.enableCoverDesigner) {
+          try { await generateBookCover(book); } catch (coverErr) { logConsole(`[COVER] Auto cover design failed: ${coverErr.message}`, "warn"); }
+        }
       } else {
         logConsole(`[SUMMARIZING] Memory checkpointed. Advancing to Chapter ${nextIndex + 1}.`, "success");
       }
@@ -2131,12 +2361,12 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
     // -----------------------------------------------------------------------
     // Curated muted book-cloth palettes (Faber / Penguin / Criterion inspired)
     const BOOK_PALETTES = [
-      { bg: "bg-[#1e2524]", border: "border-[#2e3836]", accent: "text-[#9cb5af]" }, // Deep Pine
-      { bg: "bg-[#261f21]", border: "border-[#3a2f32]", accent: "text-[#c4a1a7]" }, // Muted Oxblood
-      { bg: "bg-[#1f232b]", border: "border-[#303642]", accent: "text-[#a3b0c4]" }, // Slate Navy
-      { bg: "bg-[#26231d]", border: "border-[#3b362d]", accent: "text-[#c4b79b]" }, // Warm Umber
-      { bg: "bg-[#212121]", border: "border-[#343432]", accent: "text-[#b8b4aa]" }, // Charcoal Cloth
-      { bg: "bg-[#242126]", border: "border-[#36313a]", accent: "text-[#b6a8bf]" }  // Smoked Plum
+      { background: "#1e2524", accent: "#9cb5af", secondary: "#2e3836", text: "#f5f2eb" },
+      { background: "#261f21", accent: "#c4a1a7", secondary: "#3a2f32", text: "#f5f2eb" },
+      { background: "#1f232b", accent: "#a3b0c4", secondary: "#303642", text: "#f5f2eb" },
+      { background: "#26231d", accent: "#c4b79b", secondary: "#3b362d", text: "#f5f2eb" },
+      { background: "#212121", accent: "#b8b4aa", secondary: "#343432", text: "#f5f2eb" },
+      { background: "#242126", accent: "#b6a8bf", secondary: "#36313a", text: "#f5f2eb" }
     ];
 
     function getBookPalette(bookId) {
@@ -2183,6 +2413,7 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
 
         const wrapper = document.createElement("div");
         wrapper.className = "group flex flex-col";
+        const coverHtml = book.coverSvg ? `<div class="book-cover-art">${book.coverSvg}</div>` : "";
 
         const stageReadable = {
           OUTLINING: "Outlining",
@@ -2192,12 +2423,13 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
         }[book.pipelineStage] || "In progress";
 
         wrapper.innerHTML = `
-          <div class="book-cover ${palette.bg} border ${palette.border} rounded-r-xl rounded-l-sm overflow-hidden flex flex-col justify-between p-5 cursor-pointer select-none">
+          <div class="book-cover ${book.coverSvg ? "has-cover" : palette.bg} border ${palette.border} rounded-r-xl rounded-l-sm overflow-hidden flex flex-col justify-between p-5 cursor-pointer select-none">
             <div class="book-spine"></div>
+            ${coverHtml}
 
             <!-- Top Genre & Subtle Delete -->
             <div class="relative z-10 flex items-start justify-between gap-2 pl-2">
-              <span class="text-[10px] uppercase tracking-[0.14em] ${palette.accent} font-medium truncate">
+              <span class="cover-fallback text-[10px] uppercase tracking-[0.14em] ${palette.accent} font-medium truncate">
                 ${escapeHtml(book.genre || "Fiction")}
               </span>
               <button data-action="delete" class="opacity-0 group-hover:opacity-100 p-1 -mr-1 -mt-1 rounded-md text-paper-400 hover:text-rose-300 hover:bg-black/30 transition" title="Delete volume">
@@ -2208,7 +2440,7 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
             </div>
 
             <!-- Center Title or Calm Loading Animation -->
-            <div class="relative z-10 pl-2 my-auto py-3">
+            <div class="cover-fallback relative z-10 pl-2 my-auto py-3">
               ${isActive ? `
                 <div class="flex flex-col items-start gap-3">
                   <div class="book-loader">
@@ -2227,7 +2459,7 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
             </div>
 
             <!-- Bottom Status / Progress -->
-            <div class="relative z-10 pl-2 space-y-2">
+            <div class="cover-ui relative z-10 pl-2 space-y-2">
               ${isActive ? `
                 <div class="w-full h-1 bg-black/30 rounded-full overflow-hidden">
                   <div class="h-full bg-paper-100/80 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
@@ -2239,7 +2471,7 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
               ` : isCompleted ? `
                 <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-paper-400">
                   <span>${total} chapters</span>
-                  <span class="opacity-0 group-hover:opacity-100 text-paper-100 transition">Read &rarr;</span>
+                  <span class="flex items-center gap-2">${state.settings.enableHumanizer ? `<button data-action="humanize" class="text-paper-100 underline underline-offset-2 hover:text-white font-medium">Humanize</button>` : ""}${state.settings.enableCoverDesigner ? `<button data-action="design-cover" class="text-paper-100 underline underline-offset-2 hover:text-white font-medium">Design Cover</button>` : ""}${!state.settings.enableHumanizer && !state.settings.enableCoverDesigner ? `<span class="opacity-0 group-hover:opacity-100 text-paper-100 transition">Read &rarr;</span>` : ""}</span>
                 </div>
               ` : `
                 <div class="space-y-1.5">
@@ -2283,6 +2515,22 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
               return;
             }
             startStateMachine(book.id);
+          });
+        }
+
+        const coverBtn = wrapper.querySelector('[data-action="design-cover"]');
+        if (coverBtn) {
+          coverBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try { await generateBookCover(book); } catch (err) { console.error(err); showToast("Cover design failed: " + err.message, "error"); }
+          });
+        }
+
+        const humanizeBtn = wrapper.querySelector('[data-action="humanize"]');
+        if (humanizeBtn) {
+          humanizeBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try { await runHumanizerPass(book); } catch (err) { console.error(err); showToast("Humanize failed: " + err.message, "error"); }
           });
         }
 
@@ -2353,6 +2601,17 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
         const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || countWords(c.finalContent || c.rawDraft)), 0);
         $("reader-book-title").textContent = book.title;
         $("reader-book-meta").textContent = `${book.genre} • ${chapters.length} chapters • ${totalWords.toLocaleString()} words`;
+        const designCoverBtn = $("design-cover-btn");
+        if (designCoverBtn) designCoverBtn.classList.toggle("hidden", !(state.settings.enableCoverDesigner && book.status === "completed"));
+        const humanizeBookBtn = $("humanize-book-btn");
+        if (humanizeBookBtn) humanizeBookBtn.classList.toggle("hidden", !(state.settings.enableHumanizer && book.status === "completed"));
+        const listenBookBtn = $("listen-book-btn");
+        if (listenBookBtn) listenBookBtn.classList.toggle("hidden", !(state.settings.enableAudiobook && book.status === "completed"));
+        const coverPreview = $("reader-cover-preview");
+        if (coverPreview) {
+          if (book.coverSvg) { coverPreview.innerHTML = book.coverSvg; coverPreview.classList.remove("hidden"); }
+          else { coverPreview.innerHTML = ""; coverPreview.classList.add("hidden"); }
+        }
 
         renderReaderTOC();
         renderReaderChapter();
@@ -2453,6 +2712,7 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
     }
 
     $("reader-close-btn").addEventListener("click", () => {
+      stopAudiobook();
       $("reader-modal").classList.add("hidden");
       $("reader-modal").classList.remove("flex");
     });
@@ -2574,6 +2834,955 @@ Only include genuinely NEW major characters, locations, or plot facts in worldBi
       downloadFile(`${safeFilename(book.title)}.html`, htmlDoc, "text/html;charset=utf-8");
       showToast("Exported Printable HTML (.html)", "success");
     });
+
+    // --- HUMANIZER ENGINE (Post-Write Human Pass) ---
+    function stripEmDashes(text) {
+      return String(text || "")
+        .replace(/[ \t]*--[ \t]*/g, ", ")
+        .replace(/[ \t]*—[ \t]*/g, ", ")
+        .replace(/[ \t]*–[ \t]*/g, ", ")
+        .replace(/,\s*,/g, ", ")
+        .replace(/\(\s*,/g, "(")
+        .replace(/,\s*\)/g, ")")
+        .replace(/,\s*\./g, ".")
+        .replace(/,\s*!/g, "!")
+        .replace(/,\s*\?/g, "?")
+        .replace(/,\s*;/g, ";")
+        .replace(/,\s*:/g, ":")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/[ \t]+\n/g, "\n")
+        .trim();
+    }
+
+    async function executeHumanizerPass(book) {
+      const agent = state.settings.agents?.humanizer || DEFAULT_SETTINGS.agents.humanizer;
+      const chapSnapAll = await getDocs(chaptersColRef(book.id));
+      const chapters = [];
+      chapSnapAll.forEach((d) => chapters.push({ id: d.id, ...d.data() }));
+      chapters.sort((a, b) => (a.chapterNumber || Number(a.id)) - (b.chapterNumber || Number(b.id)));
+      if (!chapters.length) throw new Error("No chapters to humanize yet.");
+      logConsole(`[HUMANIZER] Invoking ${agent.name} (${agent.model}) on ${chapters.length} chapters…`, "info");
+      let prevTail = "";
+      let doneCount = 0;
+      for (const ch of chapters) {
+        if (state.engine.stopRequested) throw new DOMException("Stopped by user", "AbortError");
+        const num = ch.chapterNumber || Number(ch.id);
+        const freshSnap = await getDoc(chapterDocRef(book.id, num));
+        const fresh = freshSnap.exists() ? freshSnap.data() : ch;
+        const freshText = fresh.finalContent || fresh.rawDraft || "";
+        if (!freshText.trim()) { logConsole(`[HUMANIZER] Chapter ${num} empty, skipping.`, "warn"); continue; }
+        updateConsoleUI({ ...book, pipelineStage: "HUMANIZING", status: "writing", currentChapterIndex: doneCount });
+        logConsole(`[HUMANIZER] Chapter ${num}/${chapters.length}: "${fresh.title || ch.title || ""}"…`, "info");
+        const userPrompt = `Humanize Chapter ${num}: "${fresh.title || ch.title || ""}" of "${book.title}".
+Genre: ${book.genre} | Tone: ${book.tone}
+WORLD BIBLE: ${JSON.stringify(book.worldBible || {})}
+ROLLING SUMMARY: ${book.rollingSummary || ""}
+CHAPTER SUMMARY: ${fresh.summary || ch.summary || ""}
+PREVIOUS HUMANIZED CHAPTER ENDING (for flow, do not repeat):
+${prevTail || "Opening chapter."}
+
+CHAPTER TEXT TO HUMANIZE:
+${freshText}
+
+Rewrite the chapter so it reads as if written by a real human novelist in one sitting. Keep every plot beat, character fact, scene, and the overall length. Proofread and fix grammar, awkward phrasing, and repetition. Vary sentence length and rhythm the way a person does. Use contractions, natural dialogue tags, small sensory details, and genuine emotion. Avoid AI cliches and overly perfect parallel structure. NEVER use an em dash or en dash or double hyphen. Use commas, periods, colons, semicolons, or parentheses instead. Output ONLY the humanized chapter prose, no title, no commentary.`;
+        setStreamOutput("", true);
+        const res = await callOpenRouter({
+          model: agent.model,
+          systemPrompt: agent.systemPrompt,
+          userPrompt,
+          stream: Boolean(book.enableStreaming),
+          onChunk: (fullText) => setStreamOutput(fullText, true),
+          maxTokens: Math.max(8192, Math.round((countWords(freshText) || book.targetWordsPerChapter || 1250) * 3))
+        });
+        const humanized = stripEmDashes(res.content);
+        setStreamOutput(humanized, false);
+        const gate = runSanityGate(humanized, res.finishReason, countWords(freshText) || book.targetWordsPerChapter);
+        if (!gate.ok) throw new Error(`Sanity Gate rejected humanized Chapter ${num}: ${gate.reason}`);
+        if (/[—–]/.test(humanized)) throw new Error(`Humanized Chapter ${num} still contains a dash character.`);
+        await updateDoc(chapterDocRef(book.id, num), {
+          finalContent: humanized,
+          wordCount: gate.wordCount,
+          humanizedAt: Date.now(),
+          humanizerModelUsed: agent.model,
+          status: "completed"
+        });
+        prevTail = getLastNWords(humanized, 350);
+        doneCount++;
+        logConsole(`[HUMANIZER] Chapter ${num} humanized (${gate.wordCount} words, em dashes removed).`, "success");
+      }
+      await updateDoc(bookDocRef(book.id), { humanizedAt: Date.now(), updatedAt: Date.now() });
+      logConsole(`[HUMANIZER] Finished ${doneCount} chapters for "${book.title}".`, "success");
+      return doneCount;
+    }
+
+    async function runHumanizerPass(book) {
+      if (!book) return 0;
+      if (!state.settings.enableHumanizer) { showToast("Enable the Humanizer in Settings & Agents first.", "warn"); return 0; }
+      const alreadyRunning = state.engine.running && state.engine.activeBookId === book.id;
+      if (state.engine.running && !alreadyRunning) { showToast("Another volume is currently writing.", "warn"); return 0; }
+      if (alreadyRunning) return executeHumanizerPass(book);
+      state.engine.running = true;
+      state.engine.paused = false;
+      state.engine.stopRequested = false;
+      state.engine.activeBookId = book.id;
+      state.engine.abortController = new AbortController();
+      await acquireWakeLock();
+      openModal("console-modal");
+      showToast("Humanizing book…", "info");
+      try {
+        const count = await executeHumanizerPass(book);
+        showToast(`Humanized ${count} chapters.`, "success");
+        if (state.reader.book?.id === book.id && !$("reader-modal").classList.contains("hidden")) {
+          const chapSnap = await getDocs(chaptersColRef(book.id));
+          const refreshed = [];
+          chapSnap.forEach((d) => refreshed.push({ id: d.id, ...d.data() }));
+          refreshed.sort((a, b) => (a.chapterNumber || Number(a.id)) - (b.chapterNumber || Number(b.id)));
+          state.reader.chapters = refreshed;
+          renderReaderTOC();
+          renderReaderChapter();
+        }
+        return count;
+      } catch (err) {
+        if (err.name === "AbortError" || state.engine.stopRequested) {
+          logConsole("[HUMANIZER] Humanize paused.", "warn");
+          showToast("Humanize paused.", "warn");
+        } else {
+          console.error(err);
+          logConsole(`[HUMANIZER] ERROR: ${err.message}`, "error");
+          showToast("Humanize failed: " + err.message, "error");
+        }
+        return 0;
+      } finally {
+        state.engine.running = false;
+        state.engine.abortController = null;
+        await releaseWakeLock();
+        try {
+          const finalSnap = await getDoc(bookDocRef(book.id));
+          if (finalSnap.exists()) updateConsoleUI({ id: finalSnap.id, ...finalSnap.data() });
+        } catch (_) {}
+        renderLibrary();
+      }
+    }
+
+    // --- COVER DESIGNER ENGINE & EPUB EXPORT ---
+    function crc32(bytes) {
+      let table = crc32.table;
+      if (!table) {
+        table = [];
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          table[n] = c >>> 0;
+        }
+        crc32.table = table;
+      }
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function zipStoreBlob(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      for (const file of files) {
+        const nameBytes = encoder.encode(file.name);
+        const dataBytes = typeof file.data === "string" ? encoder.encode(file.data) : file.data;
+        const crc = crc32(dataBytes);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0x0800, true);
+        local.setUint16(8, 0, true);
+        local.setUint16(10, 0, true);
+        local.setUint16(12, 0x21, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, dataBytes.length, true);
+        local.setUint32(22, dataBytes.length, true);
+        local.setUint16(26, nameBytes.length, true);
+        local.setUint16(28, 0, true);
+        const localHeader = new Uint8Array(local.buffer);
+        localParts.push(localHeader, nameBytes, dataBytes);
+        const central = new DataView(new ArrayBuffer(46));
+        central.setUint32(0, 0x02014b50, true);
+        central.setUint16(4, 20, true);
+        central.setUint16(6, 20, true);
+        central.setUint16(8, 0x0800, true);
+        central.setUint16(10, 0, true);
+        central.setUint16(12, 0, true);
+        central.setUint16(14, 0x21, true);
+        central.setUint32(16, crc, true);
+        central.setUint32(20, dataBytes.length, true);
+        central.setUint32(24, dataBytes.length, true);
+        central.setUint16(28, nameBytes.length, true);
+        central.setUint16(30, 0, true);
+        central.setUint16(32, 0, true);
+        central.setUint16(34, 0, true);
+        central.setUint16(36, 0, true);
+        central.setUint32(38, 0, true);
+        central.setUint32(42, offset, true);
+        centralParts.push(new Uint8Array(central.buffer), nameBytes);
+        offset += localHeader.length + nameBytes.length + dataBytes.length;
+      }
+      const centralSize = centralParts.reduce((a, b) => a + b.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      end.setUint16(20, 0, true);
+      return new Blob([...localParts, ...centralParts, new Uint8Array(end.buffer)], { type: "application/epub+zip" });
+    }
+
+    function buildCoverSvg(book, design) {
+      const palette = design.palette || {};
+      const hex = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(v || "") ? v : d);
+      const bg = hex(palette.background, "#1f232b");
+      const accent = hex(palette.accent, "#c4b79b");
+      const secondary = hex(palette.secondary, "#2e3836");
+      const fg = hex(palette.text, "#f5f2eb");
+      const kindRaw = String(design.motifKind || design.motif || "geometric").toLowerCase();
+      const kind = /celest|sun|moon|star/.test(kindRaw) ? "celestial" : /wave|ocean|sea|water/.test(kindRaw) ? "waves" : /mount|peak|valley/.test(kindRaw) ? "mountains" : /botan|leaf|flower|forest|tree|garden/.test(kindRaw) ? "botanical" : /arch|door|window|gate/.test(kindRaw) ? "arch" : /eye|watch|see/.test(kindRaw) ? "eye" : /city|skyline|urban|building/.test(kindRaw) ? "city" : /horizon|dawn|sunrise/.test(kindRaw) ? "horizon" : /key|lock/.test(kindRaw) ? "key" : "geometric";
+      const layout = ["upper", "lower", "split", "centered"].includes(design.layout) ? design.layout : "centered";
+      const typo = design.typography === "sans" ? "Inter,Helvetica,sans-serif" : design.typography === "mono" ? "'JetBrains Mono',monospace" : "Georgia,serif";
+      const motifLabel = String(design.motifLabel || design.motif || "").slice(0, 48);
+      const title = book.title || "Untitled Volume";
+      const words = title.split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length > 16 && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim();
+      }
+      if (cur) lines.push(cur);
+      const shown = lines.slice(0, 4);
+      const longest = Math.max(...shown.map((l) => l.length), 1);
+      const titleSize = longest > 16 ? 30 : longest > 11 ? 36 : 44;
+      const titleGap = titleSize + 12;
+      const motifY = layout === "upper" ? 430 : layout === "lower" ? 260 : 300;
+      const titleY = layout === "upper" ? 170 : layout === "lower" ? 560 : 520;
+      const titleText = shown.map((l, i) => `<text x="300" y="${titleY + i * titleGap}" text-anchor="middle" font-family="${typo}" font-weight="600" font-size="${titleSize}" fill="${fg}">${escapeHtml(l)}</text>`).join("");
+      const genre = escapeHtml(book.genre || "Fiction");
+      const tagline = design.tagline ? `<text x="300" y="${titleY + shown.length * titleGap + 36}" text-anchor="middle" font-family="${typo}" font-style="italic" font-size="19" fill="${accent}">${escapeHtml(String(design.tagline).slice(0, 90))}</text>` : "";
+      const label = motifLabel ? `<text x="300" y="${motifY + 150}" text-anchor="middle" font-family="${typo}" font-size="13" letter-spacing="4" fill="${accent}" opacity="0.9">${escapeHtml(motifLabel.toUpperCase())}</text>` : "";
+      let art = "";
+      if (kind === "celestial") {
+        const rays = Array.from({ length: 12 }, (_, i) => { const a = (i * 30 * Math.PI) / 180; const x1 = 300 + Math.cos(a) * 78, y1 = motifY + Math.sin(a) * 78, x2 = 300 + Math.cos(a) * 108, y2 = motifY + Math.sin(a) * 108; return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>`; }).join("");
+        const stars = [[180, motifY - 90], [420, motifY - 70], [150, motifY + 60], [450, motifY + 80], [300, motifY - 130]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${fg}"/><path d="M${x} ${y - 8} L${x + 2} ${y - 2} L${x + 8} ${y} L${x + 2} ${y + 2} L${x} ${y + 8} L${x - 2} ${y + 2} L${x - 8} ${y} L${x - 2} ${y - 2} Z" fill="${accent}"/>`).join("");
+        art = `<circle cx="300" cy="${motifY}" r="64" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="300" cy="${motifY}" r="46" fill="${accent}" opacity="0.9"/><circle cx="282" cy="${motifY - 14}" r="38" fill="${bg}"/>${rays}${stars}`;
+      } else if (kind === "waves") {
+        art = [0, 1, 2].map((i) => `<path d="M120 ${motifY + i * 34} Q 180 ${motifY + i * 34 - 26} 240 ${motifY + i * 34} T 360 ${motifY + i * 34} T 480 ${motifY + i * 34}" fill="none" stroke="${i === 1 ? fg : accent}" stroke-width="${i === 1 ? 3 : 2}" stroke-linecap="round" opacity="${1 - i * 0.22}"/>`).join("") + `<circle cx="300" cy="${motifY - 72}" r="30" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="300" cy="${motifY - 72}" r="18" fill="${accent}"/>`;
+      } else if (kind === "mountains") {
+        art = `<polygon points="110,${motifY + 90} 210,${motifY - 70} 270,${motifY + 10} 330,${motifY - 90} 490,${motifY + 90}" fill="none" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round"/><polygon points="210,${motifY - 70} 235,${motifY - 28} 210,${motifY - 12} 188,${motifY - 30}" fill="${fg}"/><polygon points="330,${motifY - 90} 358,${motifY - 44} 330,${motifY - 28} 306,${motifY - 46}" fill="${fg}"/><line x1="90" y1="${motifY + 90}" x2="510" y2="${motifY + 90}" stroke="${accent}" stroke-width="1.5"/>`;
+      } else if (kind === "botanical") {
+        const leaves = [-52, -26, 0, 26, 52].map((dx) => `<ellipse cx="${300 + dx}" cy="${motifY - 18 + Math.abs(dx) * 0.35}" rx="16" ry="34" fill="none" stroke="${accent}" stroke-width="2" transform="rotate(${dx} ${300 + dx} ${motifY})"/>`).join("");
+        art = `<path d="M300 ${motifY + 110} C 300 ${motifY + 40} 300 ${motifY - 20} 300 ${motifY - 80}" fill="none" stroke="${fg}" stroke-width="2.5" stroke-linecap="round"/>${leaves}<circle cx="300" cy="${motifY - 92}" r="10" fill="${accent}"/>`;
+      } else if (kind === "arch") {
+        art = `<path d="M190 ${motifY + 100} L190 ${motifY - 10} A110 110 0 0 1 410 ${motifY - 10} L410 ${motifY + 100}" fill="none" stroke="${accent}" stroke-width="2.5"/><path d="M225 ${motifY + 100} L225 ${motifY} A75 75 0 0 1 375 ${motifY} L375 ${motifY + 100}" fill="none" stroke="${fg}" stroke-width="1.5" opacity="0.8"/><circle cx="300" cy="${motifY - 18}" r="22" fill="${accent}"/><line x1="160" y1="${motifY + 100}" x2="440" y2="${motifY + 100}" stroke="${accent}" stroke-width="1.5"/>`;
+      } else if (kind === "eye") {
+        art = `<path d="M140 ${motifY} Q300 ${motifY - 110} 460 ${motifY} Q300 ${motifY + 110} 140 ${motifY} Z" fill="none" stroke="${accent}" stroke-width="2.5"/><circle cx="300" cy="${motifY}" r="52" fill="none" stroke="${fg}" stroke-width="2"/><circle cx="300" cy="${motifY}" r="26" fill="${accent}"/><circle cx="300" cy="${motifY}" r="10" fill="${bg}"/>`;
+      } else if (kind === "city") {
+        const bars = [150, 200, 250, 300, 350, 400, 450].map((x, i) => { const h = [70, 110, 60, 130, 85, 115, 65][i]; return `<rect x="${x - 18}" y="${motifY + 90 - h}" width="36" height="${h}" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="${x}" cy="${motifY + 90 - h + 16}" r="3" fill="${fg}"/>`; }).join("");
+        art = bars + `<line x1="110" y1="${motifY + 90}" x2="490" y2="${motifY + 90}" stroke="${accent}" stroke-width="1.5"/><circle cx="300" cy="${motifY - 70}" r="24" fill="none" stroke="${fg}" stroke-width="1.5"/>`;
+      } else if (kind === "horizon") {
+        art = `<path d="M140 ${motifY + 40} A160 160 0 0 1 460 ${motifY + 40}" fill="none" stroke="${accent}" stroke-width="2.5"/><circle cx="300" cy="${motifY + 40}" r="42" fill="${accent}"/><line x1="120" y1="${motifY + 40}" x2="480" y2="${motifY + 40}" stroke="${fg}" stroke-width="2"/><line x1="160" y1="${motifY + 68}" x2="440" y2="${motifY + 68}" stroke="${accent}" stroke-width="1.5" opacity="0.8"/><line x1="200" y1="${motifY + 92}" x2="400" y2="${motifY + 92}" stroke="${accent}" stroke-width="1.5" opacity="0.6"/>`;
+      } else if (kind === "key") {
+        art = `<circle cx="255" cy="${motifY}" r="52" fill="none" stroke="${accent}" stroke-width="3"/><circle cx="255" cy="${motifY}" r="20" fill="none" stroke="${fg}" stroke-width="2"/><path d="M295 ${motifY} L430 ${motifY} M395 ${motifY} L395 ${motifY + 34} M430 ${motifY} L430 ${motifY + 48}" stroke="${accent}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+      } else {
+        art = `<circle cx="300" cy="${motifY}" r="86" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="300" cy="${motifY}" r="62" fill="none" stroke="${fg}" stroke-width="1.5" opacity="0.85"/><path d="M300 ${motifY - 38} L338 ${motifY} L300 ${motifY + 38} L262 ${motifY} Z" fill="${accent}"/><circle cx="300" cy="${motifY}" r="10" fill="${bg}"/>`;
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${escapeHtml(book.title || "Book cover")}"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="${secondary}"/></linearGradient></defs><rect width="600" height="900" fill="url(#cg)"/><rect x="22" y="22" width="556" height="856" fill="none" stroke="${accent}" stroke-width="1.5" opacity="0.75"/><rect x="32" y="32" width="536" height="836" fill="none" stroke="${accent}" stroke-width="0.75" opacity="0.45"/>${art}${label}<line x1="240" y1="${titleY - 52}" x2="360" y2="${titleY - 52}" stroke="${accent}" stroke-width="1.5"/><circle cx="300" cy="${titleY - 52}" r="3.5" fill="${accent}"/>${titleText}${tagline}<text x="300" y="812" text-anchor="middle" font-family="${typo}" font-size="15" letter-spacing="3" fill="${accent}">${genre.toUpperCase()}</text><text x="300" y="842" text-anchor="middle" font-family="${typo}" font-size="11" letter-spacing="2" fill="${fg}" opacity="0.65">AGENTPRESS STUDIO</text></svg>`;
+    }
+
+    async function generateBookCover(book) {
+      if (!book) return null;
+      if (!state.settings.enableCoverDesigner) {
+        showToast("Enable the Cover Designer in Settings & Agents first.", "warn");
+        return null;
+      }
+      const agent = state.settings.agents?.coverDesigner || DEFAULT_SETTINGS.agents.coverDesigner;
+      logConsole(`[COVER] Invoking ${agent.name} (${agent.model})…`, "info");
+      showToast("Designing book cover…", "info");
+      const userPrompt = `Design a distinctive, publishable book cover for this finished book. Invent a specific visual concept, not a generic template.
+Title: ${book.title}
+Genre: ${book.genre}
+Tone: ${book.tone}
+Premise: ${book.premise}
+World Bible: ${JSON.stringify(book.worldBible || {})}
+Rolling Summary: ${book.rollingSummary || ""}
+Return ONLY valid JSON with exactly these fields:
+{"palette":{"background":"#rrggbb","accent":"#rrggbb","secondary":"#rrggbb","text":"#rrggbb"},"motifKind":"celestial|waves|mountains|botanical|arch|eye|city|horizon|key|geometric","motifLabel":"2-4 word label for the motif","tagline":"short evocative tagline or empty string","layout":"centered|upper|lower|split","typography":"serif|sans|mono"}
+Choose motifKind that fits the premise and world bible. Choose muted literary colours with strong contrast between background and text. Keep tagline under 8 words.`;
+      const res = await callOpenRouter({ model: agent.model, systemPrompt: agent.systemPrompt, userPrompt, jsonMode: true, stream: false, maxTokens: 2048 });
+      const parsed = await parseJsonWithAutoRepair(res.content, agent.model);
+      const design = { palette: parsed.palette || {}, motifKind: parsed.motifKind || parsed.motif || "geometric", motifLabel: parsed.motifLabel || parsed.motif || "", motif: parsed.motif || parsed.motifLabel || "", tagline: parsed.tagline || "", layout: parsed.layout || "centered", typography: parsed.typography || "serif", modelUsed: agent.model, generatedAt: Date.now() };
+      const coverSvg = buildCoverSvg(book, design);
+      await updateDoc(bookDocRef(book.id), { coverDesign: design, coverSvg, updatedAt: Date.now() });
+      const idx = state.books.findIndex((b) => b.id === book.id);
+      if (idx !== -1) state.books[idx] = { ...state.books[idx], coverDesign: design, coverSvg };
+      if (state.reader.book?.id === book.id) {
+        state.reader.book = { ...state.reader.book, coverDesign: design, coverSvg };
+        const preview = $("reader-cover-preview");
+        if (preview) { preview.innerHTML = coverSvg; preview.classList.remove("hidden"); }
+      }
+      renderLibrary();
+      logConsole(`[COVER] Cover designed for "${book.title}".`, "success");
+      showToast("Book cover designed.", "success");
+      return coverSvg;
+    }
+
+    async function rasterizeCoverSvgToJpeg(svgString) {
+      const rasterSvg = String(svgString || "").replace('width="100%" height="100%"', 'width="1024" height="1536"');
+      const svgBlob = new Blob([rasterSvg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error("Failed to load cover SVG for rasterization"));
+          image.src = url;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024;
+        canvas.height = 1536;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#1f232b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        if (!blob) throw new Error("Cover rasterization returned no data");
+        return new Uint8Array(await blob.arrayBuffer());
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function buildEpubBlob(book, chapters) {
+      const uid = `urn:agentpress:${book.id}`;
+      const now = new Date().toISOString();
+      const modified = now.replace(/\.\d{3}Z$/, "Z");
+      let coverBytes = null;
+      let hasCover = false;
+      if (book.coverSvg) {
+        try {
+          coverBytes = await rasterizeCoverSvgToJpeg(book.coverSvg);
+          hasCover = Boolean(coverBytes && coverBytes.length);
+        } catch (coverErr) {
+          console.warn("Cover rasterization failed; exporting without cover.", coverErr);
+          coverBytes = null;
+          hasCover = false;
+        }
+      }
+      const chapterFiles = chapters.map((ch, i) => {
+        const num = ch.chapterNumber || i + 1;
+        const paras = (ch.finalContent || ch.rawDraft || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`).join("");
+        const data = `<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en"><head><title>Chapter ${num}: ${escapeHtml(ch.title || "")}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body><h1>Chapter ${num}: ${escapeHtml(ch.title || "")}</h1>${paras}</body></html>`;
+        return { id: `chapter-${num}`, href: `chapter-${num}.xhtml`, title: `Chapter ${num}: ${ch.title || ""}`, data };
+      });
+      const titleData = `<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en"><head><title>${escapeHtml(book.title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body><h1>${escapeHtml(book.title)}</h1><p><em>${escapeHtml(book.genre || "")}</em></p></body></html>`;
+      const navListItems = []
+        .concat(hasCover ? [`<li><a href="cover-page.xhtml">Cover</a></li>`] : [])
+        .concat([`<li><a href="title.xhtml">${escapeHtml(book.title)}</a></li>`])
+        .concat(chapterFiles.map((c) => `<li><a href="${c.href}">${escapeHtml(c.title)}</a></li>`))
+        .join("");
+      const navData = `<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en"><head><title>Contents</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body><nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${navListItems}</ol></nav></body></html>`;
+      const manifestItems = [`<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`, `<item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>`, `<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>`, `<item id="css" href="style.css" media-type="text/css"/>`]
+        .concat(hasCover ? [`<item id="cover-image" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>`, `<item id="cover-page" href="cover-page.xhtml" media-type="application/xhtml+xml"/>`] : [])
+        .concat(chapterFiles.map((c) => `<item id="${c.id}" href="${c.href}" media-type="application/xhtml+xml"/>`)).join("");
+      const spineItems = (hasCover ? [`<itemref idref="cover-page"/>`] : []).concat([`<itemref idref="nav"/>`, `<itemref idref="title"/>`], chapterFiles.map((c) => `<itemref idref="${c.id}"/>`)).join("");
+      const navPoints = chapterFiles.map((c, i) => `<navPoint id="nav-${i + 1}" playOrder="${i + 1}"><navLabel><text>${escapeHtml(c.title)}</text></navLabel><content src="${c.href}"/></navPoint>`).join("");
+      const opf = `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookID" version="3.0" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf"><dc:title>${escapeHtml(book.title)}</dc:title><dc:creator>AgentPress Studio</dc:creator><dc:language>en</dc:language><dc:identifier id="BookID">${uid}</dc:identifier><dc:date>${now}</dc:date><meta property="dcterms:modified">${modified}</meta></metadata><manifest>${manifestItems}</manifest><spine>${spineItems}</spine></package>`;
+      const ncx = `<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${escapeHtml(book.title)}</text></docTitle><navMap>${navPoints}</navMap></ncx>`;
+      const container = `<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
+      const coverPageData = hasCover ? `<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en"><head><title>Cover</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body class="cover-page"><img src="cover.jpg" width="1024" height="1536" alt="Cover"/></body></html>` : "";
+      const files = [
+        { name: "mimetype", data: "application/epub+zip" },
+        { name: "META-INF/container.xml", data: container },
+        { name: "OEBPS/content.opf", data: opf },
+        { name: "OEBPS/nav.xhtml", data: navData },
+        { name: "OEBPS/toc.ncx", data: ncx },
+        { name: "OEBPS/style.css", data: "body{font-family:Georgia,serif;line-height:1.8;margin:5%;} h1{font-size:1.6em;margin-bottom:1em;} p{text-indent:1.5em;margin-bottom:1em;} .cover-page{margin:0;text-align:center;} .cover-page img{width:1024px;height:1536px;display:block;margin:0 auto;}" },
+        { name: "OEBPS/title.xhtml", data: titleData }
+      ];
+      if (hasCover) files.push({ name: "OEBPS/cover.jpg", data: coverBytes }, { name: "OEBPS/cover-page.xhtml", data: coverPageData });
+      for (const c of chapterFiles) files.push({ name: `OEBPS/${c.href}`, data: c.data });
+      return zipStoreBlob(files);
+    }
+
+    async function exportEpub() {
+      const { book, chapters } = state.reader;
+      if (!book) return;
+      if (!chapters.length) { showToast("No chapters to export yet.", "warn"); return; }
+      try {
+        const blob = await buildEpubBlob(book, chapters);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safeFilename(book.title)}.epub`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Exported EPUB (.epub)", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("EPUB export failed: " + err.message, "error");
+      }
+    }
+
+    const epubBtn = $("export-epub-btn");
+    if (epubBtn) epubBtn.addEventListener("click", exportEpub);
+    const designCoverBtnEl = $("design-cover-btn");
+    if (designCoverBtnEl) designCoverBtnEl.addEventListener("click", async () => {
+      if (!state.reader.book) return;
+      try { await generateBookCover(state.reader.book); } catch (err) { console.error(err); showToast("Cover design failed: " + err.message, "error"); }
+    });
+    const humanizeBookBtnEl = $("humanize-book-btn");
+    if (humanizeBookBtnEl) humanizeBookBtnEl.addEventListener("click", async () => {
+      if (!state.reader.book) return;
+      try { await runHumanizerPass(state.reader.book); } catch (err) { console.error(err); showToast("Humanize failed: " + err.message, "error"); }
+    });
+
+    // --- AUDIOBOOK / TEXT-TO-SPEECH (OpenAI + Qwen via OpenRouter, lazy chunk-by-chunk) ---
+    const TTS_URL = "https://openrouter.ai/api/v1/audio/speech";
+    const TTS_VOICES = ["alloy", "echo", "fable", "onyx", "nova", "shimmer", "coral", "verse"];
+    const QWEN_TTS_VOICES = ["longanhuan_v3.1", "Cherry", "Ethan", "Nofish", "Bella", "Jennifer", "Ryan", "Katerina", "Aiden", "Kieran", "Mia", "Mochi", "Bellona", "Vincent", "Bunny", "Neil", "Eldric", "Serena", "Uncle_Fu", "Dylan", "Eric", "Maya", "Tina", "Vivian", "Moon", "Maia", "Kai"];
+    const TTS_MODELS = ["openai/gpt-4o-mini-tts", "openai/tts-1", "openai/tts-1-hd", "qwen/qwen-audio-3.1-tts-flash"];
+    const QWEN_TTS_MODELS = ["qwen/qwen-audio-3.1-tts-flash"];
+
+    function isOpenAiTtsModel(model) {
+      return String(model || "").trim().toLowerCase().startsWith("openai/");
+    }
+    function isQwenTtsModel(model) {
+      return String(model || "").trim().toLowerCase().startsWith("qwen/");
+    }
+    function getTtsChunkSize(model) {
+      return isOpenAiTtsModel(model) ? 2000 : 1000;
+    }
+    function getCustomTtsVoices() {
+      return Array.isArray(state.settings?.customTtsVoices) ? state.settings.customTtsVoices : [];
+    }
+    function getTtsVoicesForModel(model) {
+      const custom = getCustomTtsVoices();
+      if (isQwenTtsModel(model)) return [...new Set([...QWEN_TTS_VOICES, ...custom])];
+      if (isOpenAiTtsModel(model)) return [...new Set([...TTS_VOICES, ...custom])];
+      return [...new Set([...TTS_VOICES, ...QWEN_TTS_VOICES, ...custom])];
+    }
+    function updateTtsVoiceSuggestions(model) {
+      const effectiveModel = model || state.settings?.ttsModel || DEFAULT_SETTINGS.ttsModel;
+      const list = $("tts-voice-suggestions");
+      if (list) {
+        const voices = getTtsVoicesForModel(effectiveModel);
+        list.innerHTML = voices.map((v) => `<option value="${escapeHtml(v)}"></option>`).join("");
+      }
+      const voiceInput = $("setting-tts-voice");
+      if (voiceInput) {
+        const current = String(voiceInput.value || "").trim();
+        const custom = getCustomTtsVoices();
+        if (custom.includes(current)) {
+          // Keep custom voice when switching model family
+        } else if (isQwenTtsModel(effectiveModel) && TTS_VOICES.includes(current)) {
+          voiceInput.value = QWEN_TTS_VOICES[0];
+        } else if (isOpenAiTtsModel(effectiveModel) && QWEN_TTS_VOICES.includes(current)) {
+          voiceInput.value = TTS_VOICES[0];
+        } else if (!current) {
+          voiceInput.value = isQwenTtsModel(effectiveModel) ? QWEN_TTS_VOICES[0] : TTS_VOICES[0];
+        }
+      }
+    }
+
+    function renderCustomTtsVoices() {
+      const list = $("custom-tts-voices-list");
+      const empty = $("custom-tts-voices-empty");
+      if (!list) return;
+      const custom = getCustomTtsVoices();
+      if (empty) empty.classList.toggle("hidden", custom.length > 0);
+      list.innerHTML = "";
+      for (const voice of custom) {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ink-900 border border-ink-700 text-[11px] font-mono text-paper-100";
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "hover:text-white transition";
+        useBtn.textContent = voice;
+        useBtn.title = "Use this voice";
+        useBtn.addEventListener("click", () => {
+          const voiceInput = $("setting-tts-voice");
+          if (voiceInput) voiceInput.value = voice;
+          updateTtsVoiceSuggestions($("setting-tts-model")?.value || state.settings?.ttsModel);
+          showToast(`Voice set to ${voice}. Click Save Settings to persist.`, "info");
+        });
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "text-paper-500 hover:text-rose-300 transition leading-none";
+        removeBtn.textContent = "×";
+        removeBtn.title = `Remove ${voice}`;
+        removeBtn.addEventListener("click", () => removeCustomTtsVoice(voice));
+        chip.appendChild(useBtn);
+        chip.appendChild(removeBtn);
+        list.appendChild(chip);
+      }
+      updateTtsVoiceSuggestions($("setting-tts-model")?.value || state.settings?.ttsModel || DEFAULT_SETTINGS.ttsModel);
+    }
+
+    function addCustomTtsVoice(raw) {
+      const voice = String(raw || "").trim();
+      if (!voice) { showToast("Enter a voice ID to add.", "warn"); return; }
+      if (!state.settings) state.settings = structuredClone(DEFAULT_SETTINGS);
+      if (!Array.isArray(state.settings.customTtsVoices)) state.settings.customTtsVoices = [];
+      if (state.settings.customTtsVoices.includes(voice)) { showToast("That custom voice is already saved.", "info"); return; }
+      if (state.settings.customTtsVoices.length >= 50) { showToast("Custom voice list is full (50 max).", "warn"); return; }
+      state.settings.customTtsVoices.push(voice);
+      const input = $("custom-tts-voice-input");
+      if (input) input.value = "";
+      const voiceInput = $("setting-tts-voice");
+      if (voiceInput) voiceInput.value = voice;
+      renderCustomTtsVoices();
+      showToast(`Custom voice "${voice}" added. Click Save Settings to persist.`, "success");
+    }
+
+    function removeCustomTtsVoice(voice) {
+      if (!Array.isArray(state.settings?.customTtsVoices)) return;
+      state.settings.customTtsVoices = state.settings.customTtsVoices.filter((v) => v !== voice);
+      renderCustomTtsVoices();
+      showToast(`Custom voice "${voice}" removed. Click Save Settings to persist.`, "info");
+    }
+
+    function setTtsPreviewStatus(text) {
+      const status = $("tts-preview-status");
+      if (status) status.textContent = text;
+      const stopBtn = $("stop-tts-preview-btn");
+      if (stopBtn) stopBtn.classList.toggle("hidden", !state.audiobook.previewAbortController && !state.audiobook.previewUrl);
+    }
+
+    function stopTtsPreview() {
+      const ab = state.audiobook;
+      if (ab.previewAbortController) { try { ab.previewAbortController.abort(); } catch (_) {} ab.previewAbortController = null; }
+      const previewAudio = $("tts-preview-audio");
+      if (previewAudio) { try { previewAudio.pause(); } catch (_) {} try { previewAudio.removeAttribute("src"); previewAudio.load(); } catch (_) {} }
+      if (ab.previewUrl) { try { URL.revokeObjectURL(ab.previewUrl); } catch (_) {} ab.previewUrl = null; }
+      setTtsPreviewStatus("Preview stopped.");
+    }
+
+    async function previewTtsVoice() {
+      const model = $("setting-tts-model")?.value?.trim() || state.settings?.ttsModel || DEFAULT_SETTINGS.ttsModel;
+      const voice = $("setting-tts-voice")?.value?.trim() || state.settings?.ttsVoice || DEFAULT_SETTINGS.ttsVoice;
+      const readingStyle = $("setting-tts-reading-style")?.value?.trim().slice(0, 200) || "";
+      const apiKey = $("setting-api-key")?.value?.trim() || state.settings?.openRouterApiKey?.trim() || "";
+      if (!apiKey) { showToast("Add your OpenRouter API key first.", "warn"); setTtsPreviewStatus("Add your OpenRouter API key first."); return; }
+      if (!model) { showToast("Enter a TTS model to preview.", "warn"); return; }
+      if (!voice) { showToast("Enter a voice to preview.", "warn"); return; }
+      stopTtsPreview();
+      const controller = new AbortController();
+      state.audiobook.previewAbortController = controller;
+      setTtsPreviewStatus(`Generating preview with ${voice} · ${model}…`);
+      try {
+        const blob = await callTtsSpeech({ model, voice, input: "Hello! This is a short preview of the selected voice in AgentPress Studio.", signal: controller.signal, apiKey, readingStyle });
+        if (controller.signal.aborted) return;
+        const url = URL.createObjectURL(blob);
+        state.audiobook.previewUrl = url;
+        state.audiobook.previewAbortController = null;
+        const previewAudio = $("tts-preview-audio");
+        if (!previewAudio) throw new Error("Preview audio element not found.");
+        previewAudio.src = url;
+        setTtsPreviewStatus(`Playing preview: ${voice} · ${model}`);
+        await previewAudio.play();
+      } catch (err) {
+        state.audiobook.previewAbortController = null;
+        if (err && err.name === "AbortError") { setTtsPreviewStatus("Preview cancelled."); return; }
+        console.error(err);
+        setTtsPreviewStatus(`Preview failed: ${err.message}`);
+      }
+    }
+
+    function splitTextIntoChunks(text, maxChars = 2000) {
+      const clean = String(text || "").replace(/\s+\n/g, "\n").trim();
+      if (!clean) return [];
+      const sentences = clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [clean];
+      const chunks = [];
+      let current = "";
+      const pushCurrent = () => { const t = current.trim(); if (t) chunks.push(t); current = ""; };
+      for (const rawSentence of sentences) {
+        const sentence = rawSentence.trim();
+        if (!sentence) continue;
+        if (sentence.length > maxChars) {
+          pushCurrent();
+          const words = sentence.split(/\s+/);
+          let wordChunk = "";
+          for (const word of words) {
+            if ((wordChunk + " " + word).trim().length > maxChars && wordChunk.trim()) {
+              chunks.push(wordChunk.trim());
+              wordChunk = word;
+            } else {
+              wordChunk = (wordChunk + " " + word).trim();
+            }
+          }
+          if (wordChunk.trim()) chunks.push(wordChunk.trim());
+          continue;
+        }
+        if ((current + " " + sentence).trim().length > maxChars && current.trim()) pushCurrent();
+        current = (current + " " + sentence).trim();
+      }
+      pushCurrent();
+      return chunks;
+    }
+
+    async function callTtsSpeech({ model, voice, input, signal, apiKey: apiKeyOverride, readingStyle: readingStyleOverride }) {
+      const apiKey = (apiKeyOverride || state.settings.openRouterApiKey || "").trim();
+      const readingStyle = String(readingStyleOverride !== undefined && readingStyleOverride !== null ? readingStyleOverride : (state.settings.ttsReadingStyle || "")).trim().slice(0, 200);
+      if (!apiKey) throw new Error("OpenRouter API key is missing. Configure it in Settings.");
+      if (!model?.trim()) throw new Error("TTS model (engine) is missing. Enter a model slug in Settings & Agents > Audiobook.");
+      if (!voice?.trim()) throw new Error("TTS voice is missing. Enter a voice in Settings & Agents > Audiobook.");
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
+        "HTTP-Referer": window.location.origin || "https://agentpress.studio",
+        "X-Title": "AgentPress Studio"
+      };
+      const handleTtsError = async (res) => {
+        const errText = await res.text().catch(() => "");
+        const hint = (res.status === 400 || res.status === 404) ? " Check the TTS model and voice in Settings & Agents > Audiobook; the engine may not exist or your key may not have access to it." : "";
+        const message = `TTS HTTP ${res.status}: ${errText.slice(0, 260)}${hint}`;
+        logConsole(`[AUDIOBOOK] ${message}`, "error");
+        showToast("Audiobook failed: " + message, "error");
+        const err = new Error(message);
+        err.nonRetryable = true;
+        throw err;
+      };
+      const trimmedModel = String(model || "").trim();
+      const trimmedVoice = String(voice || "").trim();
+      const body = { model: trimmedModel, voice: trimmedVoice, input, response_format: "mp3" };
+      if (readingStyle && !/tts-1(-hd)?$/i.test(trimmedModel)) body.instructions = readingStyle;
+      if (isOpenAiTtsModel(trimmedModel)) body.speed = 1;
+      if (isQwenTtsModel(trimmedModel)) body.provider = { only: ["alibaba"] };
+      const res = await fetch(TTS_URL, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+        signal
+      });
+      if (!res.ok) await handleTtsError(res);
+      const blob = await res.blob();
+      if (!blob || !blob.size) throw new Error("TTS returned empty audio.");
+      if ((blob.type || "").includes("json")) {
+        const txt = await blob.text().catch(() => "");
+        throw new Error(`TTS returned JSON instead of audio: ${txt.slice(0, 200)}`);
+      }
+      return blob;
+    }
+
+    function getAudiobookAudio() {
+      if (!state.audiobook.audio) state.audiobook.audio = $("audiobook-audio") || new Audio();
+      return state.audiobook.audio;
+    }
+
+    function updateAudiobookUI() {
+      const bar = $("audiobook-player-bar");
+      if (bar) {
+        bar.classList.toggle("hidden", !state.audiobook.active);
+        bar.classList.toggle("flex", Boolean(state.audiobook.active));
+      }
+      const chapterLabel = $("audiobook-chapter-label");
+      if (chapterLabel) {
+        const ch = state.reader.chapters?.[state.audiobook.chapterIndex];
+        chapterLabel.textContent = ch ? `Chapter ${ch.chapterNumber || state.audiobook.chapterIndex + 1}: ${ch.title || ""} · Chunk ${state.audiobook.chunkIndex + 1}/${state.audiobook.chunks.length || 1}` : "No chapter";
+      }
+      const voiceLabel = $("audiobook-voice-label");
+      if (voiceLabel) voiceLabel.textContent = `${state.settings.ttsVoice || DEFAULT_SETTINGS.ttsVoice} · ${state.settings.ttsModel || DEFAULT_SETTINGS.ttsModel}${state.settings.ttsReadingStyle ? ` · "${state.settings.ttsReadingStyle}"` : ""}`;
+      const loading = $("audiobook-loading-indicator");
+      if (loading) loading.classList.toggle("hidden", !state.audiobook.loading);
+      const playPause = $("audiobook-play-pause-btn");
+      if (playPause) playPause.textContent = state.audiobook.playing ? "Pause" : "Play";
+      const listenBtn = $("listen-book-btn");
+      if (listenBtn && state.reader.book) listenBtn.textContent = state.audiobook.active ? (state.audiobook.playing ? "Pause" : "Listen") : "Listen";
+    }
+
+    function revokeAudiobookUrl(url) {
+      if (url) { try { URL.revokeObjectURL(url); } catch (_) {} }
+    }
+
+    function abortAudiobookRequests() {
+      if (state.audiobook.abortController) { try { state.audiobook.abortController.abort(); } catch (_) {} state.audiobook.abortController = null; }
+      if (state.audiobook.prefetchAbortController) { try { state.audiobook.prefetchAbortController.abort(); } catch (_) {} state.audiobook.prefetchAbortController = null; }
+    }
+
+    function clearAudiobookPrefetch() {
+      if (state.audiobook.prefetchAbortController) { try { state.audiobook.prefetchAbortController.abort(); } catch (_) {} state.audiobook.prefetchAbortController = null; }
+      revokeAudiobookUrl(state.audiobook.prefetchedUrl);
+      state.audiobook.prefetchedUrl = null;
+      state.audiobook.prefetchedPromise = null;
+      state.audiobook.prefetchedKey = null;
+    }
+
+    function prefetchAudiobookChunk(chapterIndex, chunkIndex) {
+      const ab = state.audiobook;
+      if (!ab.active) return;
+      if (chapterIndex !== ab.chapterIndex) return;
+      if (chunkIndex < 0 || chunkIndex >= ab.chunks.length) return;
+      const key = `${chapterIndex}:${chunkIndex}`;
+      if (ab.prefetchedKey === key && (ab.prefetchedUrl || ab.prefetchedPromise)) return;
+      clearAudiobookPrefetch();
+      ab.prefetchedKey = key;
+      const controller = new AbortController();
+      ab.prefetchAbortController = controller;
+      const input = ab.chunks[chunkIndex];
+      ab.prefetchedPromise = callTtsSpeech({ model: state.settings.ttsModel || DEFAULT_SETTINGS.ttsModel, voice: state.settings.ttsVoice || DEFAULT_SETTINGS.ttsVoice, input, signal: controller.signal })
+        .then((blob) => {
+          if (!ab.active || ab.prefetchedKey !== key) return null;
+          const url = URL.createObjectURL(blob);
+          ab.prefetchedUrl = url;
+          return url;
+        })
+        .catch((err) => {
+          if (err && err.name === "AbortError") return null;
+          if (ab.active && ab.prefetchedKey === key) logConsole(`[AUDIOBOOK] Prefetch failed: ${err.message}`, "warn");
+          return null;
+        });
+    }
+
+    async function playAudiobookChunk(chapterIndex, chunkIndex) {
+      const ab = state.audiobook;
+      if (!ab.active) return;
+      const chunks = ab.chunks;
+      if (chunkIndex < 0 || chunkIndex >= chunks.length) return;
+      ab.chapterIndex = chapterIndex;
+      ab.chunkIndex = chunkIndex;
+      ab.loading = true;
+      ab.playing = false;
+      updateAudiobookUI();
+      const key = `${chapterIndex}:${chunkIndex}`;
+      let url = null;
+      try {
+        if (ab.prefetchedKey === key && ab.prefetchedUrl) {
+          url = ab.prefetchedUrl;
+          ab.prefetchedUrl = null;
+          ab.prefetchedPromise = null;
+          ab.prefetchedKey = null;
+          if (ab.prefetchAbortController) { try { ab.prefetchAbortController.abort(); } catch (_) {} ab.prefetchAbortController = null; }
+        } else if (ab.prefetchedKey === key && ab.prefetchedPromise) {
+          url = await ab.prefetchedPromise;
+          ab.prefetchedPromise = null;
+          ab.prefetchedKey = null;
+          ab.prefetchAbortController = null;
+          if (!ab.active) return;
+        }
+        if (!url) {
+          if (!ab.active) return;
+          const controller = new AbortController();
+          ab.abortController = controller;
+          const blob = await callTtsSpeech({ model: state.settings.ttsModel || DEFAULT_SETTINGS.ttsModel, voice: state.settings.ttsVoice || DEFAULT_SETTINGS.ttsVoice, input: chunks[chunkIndex], signal: controller.signal });
+          ab.abortController = null;
+          if (!ab.active) return;
+          url = URL.createObjectURL(blob);
+        }
+        if (!ab.active || !url) return;
+        const audio = getAudiobookAudio();
+        const previousUrl = ab.currentUrl;
+        audio.src = url;
+        ab.currentUrl = url;
+        if (previousUrl && previousUrl !== url) revokeAudiobookUrl(previousUrl);
+        ab.loading = false;
+        updateAudiobookUI();
+        try {
+          await audio.play();
+          ab.playing = true;
+        } catch (playErr) {
+          ab.playing = false;
+          logConsole(`[AUDIOBOOK] Playback failed: ${playErr.message}`, "warn");
+        }
+        updateAudiobookUI();
+        if (ab.active && chunkIndex + 1 < chunks.length) prefetchAudiobookChunk(chapterIndex, chunkIndex + 1);
+      } catch (err) {
+        ab.loading = false;
+        ab.abortController = null;
+        updateAudiobookUI();
+        if (err && err.name === "AbortError") return;
+        if (!ab.active) return;
+        logConsole(`[AUDIOBOOK] Chunk failed: ${err.message}`, "error");
+        stopAudiobook();
+      }
+    }
+
+    function startAudiobookChapter(chapterIndex) {
+      const ab = state.audiobook;
+      const chapters = state.reader.chapters || [];
+      if (chapterIndex < 0 || chapterIndex >= chapters.length) return;
+      abortAudiobookRequests();
+      clearAudiobookPrefetch();
+      const audio = getAudiobookAudio();
+      try { audio.pause(); } catch (_) {}
+      revokeAudiobookUrl(ab.currentUrl);
+      ab.currentUrl = null;
+      try { audio.removeAttribute("src"); audio.load(); } catch (_) {}
+      ab.active = true;
+      ab.playing = false;
+      ab.loading = false;
+      ab.chapterIndex = chapterIndex;
+      ab.chunkIndex = 0;
+      const ch = chapters[chapterIndex];
+      const text = ch.finalContent || ch.rawDraft || "";
+      ab.chunks = splitTextIntoChunks(text, getTtsChunkSize(state.settings.ttsModel || DEFAULT_SETTINGS.ttsModel));
+      if (!ab.chunks.length) {
+        showToast("This chapter has no text to read aloud.", "warn");
+        if (chapterIndex + 1 < chapters.length) { startAudiobookChapter(chapterIndex + 1); return; }
+        stopAudiobook();
+        return;
+      }
+      updateAudiobookUI();
+      playAudiobookChunk(chapterIndex, 0);
+    }
+
+    function startAudiobook() {
+      if (!state.settings.enableAudiobook) { showToast("Enable Audiobook in Settings & Agents first.", "warn"); return; }
+      if (!state.reader.book || state.reader.book.status !== "completed") { showToast("Audiobook is available for completed books.", "warn"); return; }
+      if (!state.reader.chapters?.length) { showToast("No chapters to listen to yet.", "warn"); return; }
+      if (!state.settings.openRouterApiKey?.trim()) { showToast("Add your OpenRouter API key in Settings first.", "warn"); return; }
+      const startIndex = state.reader.showingBible ? 0 : state.reader.currentIndex;
+      logConsole(`[AUDIOBOOK] Starting ${state.settings.ttsModel} voice ${state.settings.ttsVoice} at chapter ${startIndex + 1}.`, "info");
+      startAudiobookChapter(startIndex);
+    }
+
+    function toggleAudiobookPlayPause() {
+      const ab = state.audiobook;
+      if (!ab.active) { startAudiobook(); return; }
+      const audio = getAudiobookAudio();
+      if (ab.playing) {
+        try { audio.pause(); } catch (_) {}
+        ab.playing = false;
+        updateAudiobookUI();
+      } else if (audio.src) {
+        audio.play().then(() => { ab.playing = true; updateAudiobookUI(); }).catch((err) => { logConsole(`[AUDIOBOOK] Resume failed: ${err.message}`, "warn"); });
+        ab.playing = true;
+        updateAudiobookUI();
+      } else {
+        playAudiobookChunk(ab.chapterIndex, ab.chunkIndex);
+      }
+    }
+
+    function stopAudiobook() {
+      const ab = state.audiobook;
+      const wasActive = ab.active;
+      ab.active = false;
+      ab.playing = false;
+      ab.loading = false;
+      abortAudiobookRequests();
+      clearAudiobookPrefetch();
+      const audio = ab.audio || $("audiobook-audio");
+      if (audio) {
+        try { audio.pause(); } catch (_) {}
+        try { audio.removeAttribute("src"); audio.load(); } catch (_) {}
+      }
+      revokeAudiobookUrl(ab.currentUrl);
+      ab.currentUrl = null;
+      ab.chunks = [];
+      ab.chunkIndex = 0;
+      updateAudiobookUI();
+      if (wasActive) logConsole("[AUDIOBOOK] Playback stopped.", "info");
+    }
+
+    function initAudiobook() {
+      const ttsModelInput = $("setting-tts-model");
+      if (ttsModelInput && !ttsModelInput.dataset.ttsModelBound) {
+        ttsModelInput.dataset.ttsModelBound = "1";
+        ttsModelInput.addEventListener("input", () => updateTtsVoiceSuggestions(ttsModelInput.value));
+        ttsModelInput.addEventListener("change", () => updateTtsVoiceSuggestions(ttsModelInput.value));
+      }
+      updateTtsVoiceSuggestions(state.settings?.ttsModel || DEFAULT_SETTINGS.ttsModel);
+      renderCustomTtsVoices();
+      const addCustomBtn = $("add-custom-voice-btn");
+      if (addCustomBtn && !addCustomBtn.dataset.customVoiceBound) {
+        addCustomBtn.dataset.customVoiceBound = "1";
+        addCustomBtn.addEventListener("click", () => addCustomTtsVoice($("custom-tts-voice-input")?.value));
+      }
+      const customVoiceInput = $("custom-tts-voice-input");
+      if (customVoiceInput && !customVoiceInput.dataset.customVoiceBound) {
+        customVoiceInput.dataset.customVoiceBound = "1";
+        customVoiceInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); addCustomTtsVoice(customVoiceInput.value); }
+        });
+      }
+      const previewBtn = $("preview-tts-voice-btn");
+      if (previewBtn && !previewBtn.dataset.previewBound) {
+        previewBtn.dataset.previewBound = "1";
+        previewBtn.addEventListener("click", previewTtsVoice);
+      }
+      const stopPreviewBtn = $("stop-tts-preview-btn");
+      if (stopPreviewBtn && !stopPreviewBtn.dataset.previewBound) {
+        stopPreviewBtn.dataset.previewBound = "1";
+        stopPreviewBtn.addEventListener("click", stopTtsPreview);
+      }
+      const previewAudio = $("tts-preview-audio");
+      if (previewAudio && !previewAudio.dataset.previewBound) {
+        previewAudio.dataset.previewBound = "1";
+        previewAudio.addEventListener("ended", () => setTtsPreviewStatus("Preview finished."));
+        previewAudio.addEventListener("pause", () => { if (state.audiobook.previewUrl) setTtsPreviewStatus("Preview paused."); });
+      }
+      const closeSettingsBtn = $("btn-close-settings");
+      if (closeSettingsBtn && !closeSettingsBtn.dataset.previewBound) {
+        closeSettingsBtn.dataset.previewBound = "1";
+        closeSettingsBtn.addEventListener("click", stopTtsPreview);
+      }
+      const audio = getAudiobookAudio();
+      if (audio && !audio.dataset.audiobookBound) {
+        audio.dataset.audiobookBound = "1";
+        audio.addEventListener("ended", () => {
+          const ab = state.audiobook;
+          if (!ab.active) return;
+          ab.playing = false;
+          if (ab.chunkIndex + 1 < ab.chunks.length) {
+            playAudiobookChunk(ab.chapterIndex, ab.chunkIndex + 1);
+          } else if (ab.chapterIndex + 1 < (state.reader.chapters?.length || 0)) {
+            const nextIndex = ab.chapterIndex + 1;
+            state.reader.currentIndex = nextIndex;
+            state.reader.showingBible = false;
+            renderReaderTOC();
+            renderReaderChapter();
+            startAudiobookChapter(nextIndex);
+          } else {
+            stopAudiobook();
+            showToast("Finished listening to this book.", "success");
+          }
+        });
+        audio.addEventListener("pause", () => { if (state.audiobook.playing) { state.audiobook.playing = false; updateAudiobookUI(); } });
+        audio.addEventListener("play", () => { if (state.audiobook.active && !state.audiobook.playing) { state.audiobook.playing = true; updateAudiobookUI(); } });
+      }
+      const listenBtn = $("listen-book-btn");
+      if (listenBtn && !listenBtn.dataset.audiobookBound) {
+        listenBtn.dataset.audiobookBound = "1";
+        listenBtn.addEventListener("click", () => {
+          if (state.audiobook.active) toggleAudiobookPlayPause();
+          else startAudiobook();
+        });
+      }
+      const playPauseBtn = $("audiobook-play-pause-btn");
+      if (playPauseBtn) playPauseBtn.addEventListener("click", toggleAudiobookPlayPause);
+      const prevBtn = $("audiobook-prev-btn");
+      if (prevBtn) prevBtn.addEventListener("click", () => {
+        if (!state.audiobook.active) return;
+        const target = state.audiobook.chapterIndex - 1;
+        if (target < 0) { showToast("Already at the first chapter.", "info"); return; }
+        state.reader.currentIndex = target;
+        state.reader.showingBible = false;
+        renderReaderTOC();
+        renderReaderChapter();
+        startAudiobookChapter(target);
+      });
+      const nextBtn = $("audiobook-next-btn");
+      if (nextBtn) nextBtn.addEventListener("click", () => {
+        if (!state.audiobook.active) return;
+        const target = state.audiobook.chapterIndex + 1;
+        if (target >= (state.reader.chapters?.length || 0)) { showToast("Already at the last chapter.", "info"); return; }
+        state.reader.currentIndex = target;
+        state.reader.showingBible = false;
+        renderReaderTOC();
+        renderReaderChapter();
+        startAudiobookChapter(target);
+      });
+      const stopBtn = $("audiobook-stop-btn");
+      if (stopBtn) stopBtn.addEventListener("click", stopAudiobook);
+    }
+    initAudiobook();
   </script>
 </body>
 </html>
