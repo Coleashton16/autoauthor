@@ -10,17 +10,17 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const DEFAULT_CONFIG = {
-  conceptModel: "anthropic/claude-3.5-sonnet",
-  architectModel: "anthropic/claude-3.5-sonnet",
-  writerModel: "anthropic/claude-3.5-sonnet",
-  editorModel: "openai/gpt-4o-mini",
-  summarizerModel: "openai/gpt-4o-mini",
+  conceptModel: "upstage/solar-pro4",
+  architectModel: "upstage/solar-pro4",
+  writerModel: "upstage/solar-pro4",
+  editorModel: "upstage/solar-pro4",
+  summarizerModel: "upstage/solar-pro4",
   coverModel: "openai/gpt-4o-mini",
+  humanizerModel: "tencent/hy4.1-flash",
   targetPages: 30,
   enableEditor: true,
   enableCoverDesigner: true
 };
-
 async function callOpenRouter({ model, systemPrompt, userPrompt, jsonMode = false, maxTokens = 8192 }) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
