@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentPress Studio</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          },
+          colors: {
+            ink: {
+              950: '#0f0f0e',
+              900: '#161614',
+              850: '#1c1b19',
+              800: '#242320',
+              700: '#32302c'
+            },
+            paper: {
+              50: '#f5f2eb',
+              100: '#e8e3d9',
+              200: '#d4cdc0',
+              400: '#9c968b',
+              500: '#78736a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Newsreader (Editorial Serif), Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Quiet, minimal scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2e2c28; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #45423c; }
+
+    /* Subtle streaming caret */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .stream-cursor::after {
+      content: '▋';
+      display: inline-block;
+      margin-left: 2px;
+      color: #d4cdc0;
+      animation: blink 1.1s step-end infinite;
+    }
+
+    /* Calm literary book cover elevation & spine crease */
+    .book-cover {
+      aspect-ratio: 2 / 3;
+      position: relative;
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        0 10px 24px -8px rgba(0, 0, 0, 0.55);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+    }
+    .book-cover:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.4),
+        0 18px 34px -10px rgba(0, 0, 0, 0.7);
+    }
+    .book-spine {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 14px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.22) 45%, rgba(255,255,255,0.05) 75%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Calm breathing shimmer for actively generating book on shelf */
+    @keyframes calmPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.96); }
+      50% { opacity: 0.9; transform: scale(1.04); }
+    }
+    @keyframes pageTurn {
+      0% { transform: rotateY(0deg); opacity: 0.9; }
+      50% { transform: rotateY(-180deg); opacity: 0.45; }
+      100% { transform: rotateY(-180deg); opacity: 0; }
+    }
+    .calm-dot {
+      animation: calmPulse 2.4s ease-in-out infinite;
+    }
+    .book-loader {
+      width: 34px;
+      height: 24px;
+      position: relative;
+      perspective: 120px;
+    }
+    .book-loader-base {
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid rgba(245, 242, 235, 0.35);
+      border-radius: 3px;
+    }
+    .book-loader-spine {
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 1px;
+      background: rgba(245, 242, 235, 0.3);
+    }
+    .book-loader-page {
+      position: absolute;
+      top: 2px; bottom: 2px; right: 2px;
+      width: calc(50% - 2px);
+      background: rgba(245, 242, 235, 0.75);
+      border-radius: 0 2px 2px 0;
+      transform-origin: left center;
+      animation: pageTurn 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+
+    /* Reader Themes */
+    .reader-theme-dark { background-color: #131311; color: #e6e1d6; }
+    .reader-theme-sepia { background-color: #f4efe4; color: #362e23; }
+    .reader-theme-light { background-color: #faf9f6; color: #1b1a18; }
+
+    .reader-prose p { margin-bottom: 1.3em; line-height: 1.9; }
+    .reader-prose h1, .reader-prose h2, .reader-prose h3 { font-weight: 500; margin-top: 1.5em; margin-bottom: 0.75em; }
+  </style>
+</head>
+<body class="bg-ink-950 text-paper-50 font-sans antialiased min-h-screen selection:bg-paper-100/20 selection:text-paper-50 overflow-x-hidden">
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER
+       ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- =====================================================================
+       CUSTOM CONFIRMATION MODAL
+       ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-ink-900 border border-ink-700/80 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="font-serif text-lg font-medium text-paper-50 mb-2">Confirm</h3>
+      <p id="confirm-message" class="text-sm text-paper-400 mb-6 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-medium text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+          Cancel
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-paper-50 hover:bg-paper-100 text-ink-950 transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       INITIAL AUTH LOADING OVERLAY
+       ===================================================================== -->
+  <div id="auth-loading" class="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-ink-950">
+    <div class="book-loader mb-4">
+      <div class="book-loader-base"></div>
+      <div class="book-loader-spine"></div>
+      <div class="book-loader-page"></div>
+    </div>
+    <p class="text-xs tracking-wide text-paper-400">Opening studio…</p>
+  </div>
+
+  <!-- =====================================================================
+       AUTHENTICATION VIEW (Calm Editorial Entry)
+       ===================================================================== -->
+  <section id="auth-view" class="hidden min-h-screen flex items-center justify-center p-6 bg-ink-950">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 text-center">
+        <h1 class="font-serif text-3xl font-medium tracking-tight text-paper-50">AgentPress</h1>
+        <p class="text-xs text-paper-400 mt-1.5 tracking-wide">Private multi-agent writing studio</p>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-800 rounded-2xl p-6 sm:p-7 shadow-xl">
+        <!-- Auth Mode Toggle -->
+        <div class="grid grid-cols-2 gap-1 p-1 bg-ink-950 rounded-xl border border-ink-800 mb-6">
+          <button id="auth-tab-login" type="button" class="py-2 text-xs font-medium rounded-lg bg-ink-800 text-paper-50 transition">
+            Sign In
+          </button>
+          <button id="auth-tab-signup" type="button" class="py-2 text-xs font-medium rounded-lg text-paper-400 hover:text-paper-100 transition">
+            Create Account
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label for="auth-email" class="block text-xs text-paper-400 mb-1.5">Email</label>
+            <input id="auth-email" type="email" required autocomplete="email" placeholder="you@domain.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs text-paper-400 mb-1.5">Password</label>
+            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition" />
+          </div>
+          <div id="auth-error-box" class="hidden p-3 rounded-xl bg-rose-950/50 border border-rose-900/60 text-xs text-rose-200"></div>
+          <button id="auth-submit-btn" type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-paper-50 hover:bg-paper-100 active:scale-[0.99] text-ink-950 font-medium text-sm transition">
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-ink-800"></div></div>
+          <div class="relative flex justify-center text-[11px]"><span class="px-3 bg-ink-900 text-paper-500">or</span></div>
+        </div>
+
+        <button id="google-signin-btn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-ink-850 hover:bg-ink-800 border border-ink-700/70 text-paper-100 font-medium text-xs transition flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SHELL (Minimal Top Bar + Calm Bookshelf)
+       ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Quiet Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-ink-950/90 backdrop-blur-md border-b border-ink-800/70">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-baseline gap-3">
+          <h1 class="font-serif text-xl font-medium tracking-tight text-paper-50">AgentPress</h1>
+          <span id="shelf-count-label" class="text-xs text-paper-500">0 volumes</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Subtle Live Status Pill (only visible while generating) -->
+          <button id="topbar-live-pill" type="button" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-ink-900 hover:bg-ink-800 border border-ink-700 text-xs text-paper-100 transition">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 calm-dot"></span>
+            <span id="topbar-live-text">Writing…</span>
+          </button>
+
+          <!-- Subtle API Key Warning (only visible if key not configured) -->
+          <button id="topbar-key-pill" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-ink-900 hover:bg-ink-800 border border-amber-800/60 text-xs text-amber-200/90 transition">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span>Set API Key</span>
+          </button>
+
+          <!-- Menu Button -->
+          <button id="btn-open-menu" type="button" class="px-3.5 py-2 rounded-xl bg-ink-900 hover:bg-ink-800 border border-ink-800 text-xs font-medium text-paper-100 transition flex items-center gap-2">
+            <svg class="w-4 h-4 text-paper-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+            <span>Menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Bookshelf Canvas -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-10 sm:py-14">
+      <!-- Bookshelf Grid: Books + trailing '+' card -->
+      <div id="library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-6 gap-y-10">
+        <!-- Books & '+' card rendered dynamically -->
+      </div>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       SLIDE-OVER MENU DRAWER (All Features & Settings Accessible)
+       ===================================================================== -->
+  <div id="menu-drawer" class="fixed inset-0 z-[60] hidden">
+    <div id="menu-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-xs"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-xs bg-ink-900 border-l border-ink-800 p-6 flex flex-col justify-between shadow-2xl">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-ink-800">
+          <span class="font-serif text-lg font-medium text-paper-50">Studio Menu</span>
+          <button id="btn-close-menu" class="p-1.5 rounded-lg text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button id="menu-new-book" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-paper-100 hover:bg-ink-800 transition">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 text-paper-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+              New Book
+            </span>
+          </button>
+
+          <button id="menu-open-console" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-paper-100 hover:bg-ink-800 transition">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 text-paper-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z" /></svg>
+              Live Generation Console
+            </span>
+            <span id="menu-live-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 calm-dot"></span>
+          </button>
+
+          <button id="menu-open-settings" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-paper-100 hover:bg-ink-800 transition">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 text-paper-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
+              Settings & Agents
+            </span>
+          </button>
+
+          <button id="menu-refresh-library" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-paper-100 hover:bg-ink-800 transition">
+            <svg class="w-4 h-4 text-paper-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+            Refresh Bookshelf
+          </button>
+        </nav>
+
+        <!-- API Key Status -->
+        <div id="api-key-status-pill" class="px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-xs text-paper-400 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="truncate">OpenRouter Key Not Set</span>
+        </div>
+      </div>
+
+      <!-- Account Footer -->
+      <div class="pt-4 border-t border-ink-800 space-y-3">
+        <div class="min-w-0">
+          <p id="user-email-display" class="text-xs font-medium text-paper-100 truncate">user@example.com</p>
+          <p id="user-uid-display" class="text-[10px] text-paper-500 font-mono truncate mt-0.5"></p>
+        </div>
+        <button id="signout-btn" class="w-full py-2 px-3 rounded-xl bg-ink-950 hover:bg-ink-800 border border-ink-800 text-xs font-medium text-paper-400 hover:text-paper-50 transition">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: NEW BOOK CREATION DIALOGUE
+       ===================================================================== -->
+  <div id="create-book-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-ink-900 border border-ink-800 rounded-2xl max-w-2xl w-full shadow-2xl my-auto overflow-hidden">
+      <div class="px-6 py-4 border-b border-ink-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-xl font-medium text-paper-50">New Volume</h2>
+          <p class="text-xs text-paper-400 mt-0.5">Press Enter to begin writing on your shelf.</p>
+        </div>
+        <button id="btn-close-create" type="button" class="p-1.5 rounded-lg text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="new-book-form" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="book-title" class="block text-xs text-paper-400 mb-1.5">Title <span class="text-paper-500">(optional)</span></label>
+            <input id="book-title" type="text" placeholder="Leave blank to let Architect title it"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition" />
+          </div>
+          <div>
+            <label for="book-genre" class="block text-xs text-paper-400 mb-1.5">Genre</label>
+            <select id="book-genre"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 focus:outline-none focus:border-paper-400 transition">
+              <option value="Literary Fiction">Literary Fiction</option>
+              <option value="Science Fiction">Science Fiction</option>
+              <option value="Epic Fantasy">Epic Fantasy</option>
+              <option value="Psychological Thriller">Psychological Thriller</option>
+              <option value="Mystery / Noir">Mystery / Noir</option>
+              <option value="Historical Fiction">Historical Fiction</option>
+              <option value="Cyberpunk">Cyberpunk</option>
+              <option value="Horror / Supernatural">Horror / Supernatural</option>
+              <option value="Romance / Drama">Romance / Drama</option>
+              <option value="Non-Fiction / Narrative">Non-Fiction / Narrative</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="book-premise" class="block text-xs text-paper-400 mb-1.5">Premise</label>
+          <textarea id="book-premise" rows="4" required
+            placeholder="Describe the central conflict, protagonist, setting, and stakes…"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition leading-relaxed"></textarea>
+        </div>
+
+        <div>
+          <label for="book-tone" class="block text-xs text-paper-400 mb-1.5">Tone & Narrative Style</label>
+          <input id="book-tone" type="text" required value="Atmospheric, restrained, character-driven third-person limited with sharp dialogue"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition" />
+        </div>
+
+        <!-- Target Length -->
+        <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <label for="book-pages" class="text-paper-400">Target Length</label>
+            <span id="pages-badge" class="font-mono text-paper-100">40 pages</span>
+          </div>
+          <input id="book-pages" type="range" min="10" max="400" step="5" value="40"
+            class="w-full accent-paper-100 cursor-pointer" />
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-paper-500 font-mono pt-1">
+            <span id="calc-total-words">10,000 words</span>
+            <span id="calc-chapters">8 chapters</span>
+            <span id="calc-words-chapter">~1,250 words / ch</span>
+          </div>
+        </div>
+
+        <!-- Pipeline Options -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink-950 border border-ink-800 hover:border-ink-700 transition">
+            <input id="toggle-editor-pass" type="checkbox" class="w-4 h-4 rounded accent-paper-100" />
+            <div class="text-xs">
+              <div class="font-medium text-paper-100">Editor Pass <span class="text-paper-500 font-normal">(optional)</span></div>
+              <div class="text-paper-500">Extra polish pass per chapter</div>
+            </div>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink-950 border border-ink-800 hover:border-ink-700 transition">
+            <input id="toggle-streaming" type="checkbox" checked class="w-4 h-4 rounded accent-paper-100" />
+            <div class="text-xs">
+              <div class="font-medium text-paper-100">Live Streaming</div>
+              <div class="text-paper-500">Keep long SSE calls alive</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button id="btn-cancel-create" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+            Cancel
+          </button>
+          <button id="launch-book-btn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-paper-50 hover:bg-paper-100 active:scale-[0.99] text-ink-950 font-medium text-xs transition">
+            Begin Writing
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: LIVE GENERATION CONSOLE (Accessible from Menu or Active Book)
+       ===================================================================== -->
+  <div id="console-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-ink-900 border border-ink-800 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-ink-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="font-serif text-xl font-medium text-paper-50">Generation Console</h2>
+            <span id="console-status-badge" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-ink-800 text-paper-400 border border-ink-700">IDLE</span>
+            <span id="wakelock-badge" class="hidden px-2 py-0.5 rounded-md text-[11px] text-emerald-300/90 bg-emerald-950/50 border border-emerald-900/50">Wake Lock Active</span>
+          </div>
+          <p id="console-book-subtitle" class="text-xs text-paper-400 mt-0.5 truncate">No active generation.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-pause" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-ink-850 hover:bg-ink-800 text-paper-100 border border-ink-700 disabled:opacity-35 transition">Pause</button>
+          <button id="btn-resume" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-paper-50 hover:bg-paper-100 text-ink-950 disabled:opacity-35 transition">Resume</button>
+          <button id="btn-stop" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-ink-850 hover:bg-rose-950/60 text-rose-300 border border-ink-700 disabled:opacity-35 transition">Stop</button>
+          <button id="btn-close-console" class="ml-1 p-1.5 rounded-lg text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress & Pipeline -->
+      <div class="px-6 py-4 bg-ink-950/60 border-b border-ink-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-paper-400">Progress: <strong id="console-chapter-label" class="font-mono font-normal text-paper-100">—</strong></span>
+          <span class="text-paper-400">Agent: <strong id="console-agent-label" class="font-mono font-normal text-paper-200">—</strong></span>
+          <span class="text-paper-400">Words: <strong id="console-stream-words" class="font-mono font-normal text-paper-100">0</strong></span>
+        </div>
+        <div class="w-full h-1.5 bg-ink-800 rounded-full overflow-hidden">
+          <div id="console-progress-bar" class="h-full bg-paper-100 transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div id="stage-pill-OUTLINING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>1. Outlining</div>
+          <div id="stage-pill-DRAFTING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>2. Drafting</div>
+          <div id="stage-pill-EDITING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>3. Editing</div>
+          <div id="stage-pill-SUMMARIZING" class="stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500"><span class="w-1.5 h-1.5 rounded-full bg-ink-700"></span>4. Summarizing</div>
+        </div>
+      </div>
+
+      <!-- Split Stream & Log -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 min-h-0 overflow-hidden">
+        <div class="lg:col-span-2 flex flex-col min-h-[260px] border-b lg:border-b-0 lg:border-r border-ink-800">
+          <div class="px-5 py-2.5 border-b border-ink-800/70 flex items-center justify-between text-[11px] text-paper-400">
+            <span class="uppercase tracking-wider">Live Output</span>
+            <button id="btn-clear-stream" class="hover:text-paper-100 transition">Clear</button>
+          </div>
+          <div id="live-stream-output" class="flex-1 p-5 overflow-y-auto font-serif text-sm text-paper-100 leading-relaxed whitespace-pre-wrap">
+            <span class="text-paper-500 font-sans italic">Waiting for agent output…</span>
+          </div>
+        </div>
+        <div class="flex flex-col min-h-[200px] bg-ink-950/40">
+          <div class="px-4 py-2.5 border-b border-ink-800/70 flex items-center justify-between text-[11px] text-paper-400">
+            <span class="uppercase tracking-wider">State Log</span>
+            <button id="btn-clear-log" class="hover:text-paper-100 transition">Clear</button>
+          </div>
+          <div id="activity-log" class="flex-1 p-4 overflow-y-auto font-mono text-[11px] space-y-1.5">
+            <div class="text-paper-500">[System] Ready.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: SETTINGS & AGENTS (Accessible from Menu)
+       ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-ink-900 border border-ink-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-ink-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-xl font-medium text-paper-50">Settings & Agents</h2>
+          <p class="text-xs text-paper-400 mt-0.5">OpenRouter credentials and specialized agent prompts.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-defaults" type="button" class="px-3 py-1.5 rounded-lg text-xs text-paper-400 hover:text-paper-100 hover:bg-ink-800 transition">Reset Defaults</button>
+          <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-paper-400 hover:text-paper-50 hover:bg-ink-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <form id="settings-form" class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- OpenRouter API Key -->
+        <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="setting-api-key" class="text-xs font-medium text-paper-100">OpenRouter API Key</label>
+            <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" class="text-xs text-paper-400 hover:text-paper-100 underline underline-offset-2">Get Key &rarr;</a>
+          </div>
+          <div class="relative">
+            <input id="setting-api-key" type="password" placeholder="sk-or-v1-..."
+              class="w-full pl-3.5 pr-16 py-2.5 rounded-xl bg-ink-900 border border-ink-800 font-mono text-xs text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 transition" />
+            <button id="toggle-key-visibility" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[11px] text-paper-400 hover:text-paper-50 bg-ink-800 transition">Show</button>
+          </div>
+        </div>
+
+        <!-- 4 Specialized Agents -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">1. Architect <span class="text-paper-500 font-normal">· World Bible & Scene Beats</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-architect-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-architect-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-architect-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+          </div>
+
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">2. Writer <span class="text-paper-500 font-normal">· Chapter Drafting</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-writer-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-writer-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-writer-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+          </div>
+
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">3. Editor <span class="text-paper-500 font-normal">· Prose Polish & Continuity</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-editor-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-editor-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-editor-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+          </div>
+
+          <div class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+            <div class="text-xs font-medium text-paper-100">4. Summarizer <span class="text-paper-500 font-normal">· Memory & World Deltas</span></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="agent-summarizer-name" type="text" placeholder="Name" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-50 focus:outline-none focus:border-paper-400" />
+              <input id="agent-summarizer-model" type="text" placeholder="Model slug" class="px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 font-mono text-xs text-paper-200 focus:outline-none focus:border-paper-400" />
+            </div>
+            <textarea id="agent-summarizer-prompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-ink-900 border border-ink-800 text-xs text-paper-200 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-paper-50 hover:bg-paper-100 text-ink-950 text-xs font-medium transition">
+            Save Settings
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       DISTRACTION-FREE READER MODAL
+       ===================================================================== -->
+  <div id="reader-modal" class="fixed inset-0 z-[70] hidden flex-col reader-theme-dark transition-colors duration-200">
+    <!-- Reader Top Bar -->
+    <header class="shrink-0 border-b border-zinc-500/20 px-4 py-3 flex items-center justify-between gap-3 backdrop-blur-md">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="reader-close-btn" class="p-2 rounded-xl hover:bg-zinc-500/15 transition shrink-0" title="Close Reader">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <h2 id="reader-book-title" class="text-sm sm:text-base font-bold truncate">Book Title</h2>
+          <p id="reader-book-meta" class="text-[11px] opacity-65 truncate">Genre • 0 words</p>
+        </div>
+      </div>
+
+      <!-- Reader Controls: Theme, Font Size, World Bible, Export -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- Font Size -->
+        <div class="flex items-center border border-zinc-500/25 rounded-xl overflow-hidden text-xs">
+          <button id="reader-font-dec" class="px-2.5 py-1.5 hover:bg-zinc-500/15 transition" title="Decrease font size">A-</button>
+          <button id="reader-font-inc" class="px-2.5 py-1.5 hover:bg-zinc-500/15 transition border-l border-zinc-500/25" title="Increase font size">A+</button>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="flex items-center border border-zinc-500/25 rounded-xl overflow-hidden text-[11px] font-medium">
+          <button data-reader-theme="dark" class="reader-theme-btn px-2.5 py-1.5 hover:bg-zinc-500/15 transition">Dark</button>
+          <button data-reader-theme="sepia" class="reader-theme-btn px-2.5 py-1.5 hover:bg-zinc-500/15 transition border-l border-zinc-500/25">Sepia</button>
+          <button data-reader-theme="light" class="reader-theme-btn px-2.5 py-1.5 hover:bg-zinc-500/15 transition border-l border-zinc-500/25">Light</button>
+        </div>
+
+        <!-- Export Dropdown / Buttons -->
+        <div class="flex items-center gap-1">
+          <button id="export-md-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">.MD</button>
+          <button id="export-txt-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">.TXT</button>
+          <button id="export-html-btn" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 hover:bg-zinc-500/15 text-[11px] font-medium transition">Print HTML</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Reader Body -->
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+      <!-- Chapter Sidebar -->
+      <aside class="hidden md:flex md:flex-col w-64 shrink-0 border-r border-zinc-500/20 overflow-y-auto p-4 space-y-2">
+        <div class="text-[11px] font-semibold uppercase tracking-wider opacity-60 px-2 pb-1">Chapters</div>
+        <div id="reader-toc-list" class="space-y-1"></div>
+
+        <div class="pt-4 border-t border-zinc-500/20">
+          <button id="reader-bible-toggle" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium hover:bg-zinc-500/15 transition flex items-center justify-between">
+            <span>World Bible & Memory</span>
+            <span class="opacity-60">&rarr;</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Reading Canvas -->
+      <div id="reader-scroll-area" class="flex-1 overflow-y-auto px-5 sm:px-10 py-8 sm:py-12">
+        <article class="max-w-2xl mx-auto">
+          <!-- Mobile Chapter Selector -->
+          <div class="md:hidden mb-6">
+            <select id="reader-mobile-select" class="w-full px-3 py-2 rounded-xl bg-transparent border border-zinc-500/30 text-sm"></select>
+          </div>
+
+          <div id="reader-chapter-content" class="reader-prose font-serif text-base">
+            <!-- Chapter content rendered here -->
+          </div>
+
+          <!-- Bottom Chapter Navigation -->
+          <div class="mt-12 pt-6 border-t border-zinc-500/20 flex items-center justify-between gap-4">
+            <button id="reader-prev-btn" class="px-4 py-2 rounded-xl border border-zinc-500/30 hover:bg-zinc-500/15 text-xs font-medium disabled:opacity-30 transition">
+              &larr; Previous Chapter
+            </button>
+            <span id="reader-page-indicator" class="text-xs opacity-60 font-mono">1 / 1</span>
+            <button id="reader-next-btn" class="px-4 py-2 rounded-xl border border-zinc-500/30 hover:bg-zinc-500/15 text-xs font-medium disabled:opacity-30 transition">
+              Next Chapter &rarr;
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC (Firebase v11 Modular SDK + OpenRouter State Machine)
+       ===================================================================== -->
+  <script type="module">
+    // -----------------------------------------------------------------------
+    // 1. FIREBASE IMPORTS & CONFIGURATION
+    // -----------------------------------------------------------------------
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /**
+     * FIREBASE CONFIGURATION
+     * Paste your own Firebase project keys here if migrating projects.
+     */
+    const firebaseConfig = {
+      apiKey: "AIzaSyDokkql9g28qj2Xecp_jGObb_PziJMGFIM",
+      authDomain: "autopen-537e4.firebaseapp.com",
+      projectId: "autopen-537e4",
+      storageBucket: "autopen-537e4.firebasestorage.app",
+      messagingSenderId: "374735292188",
+      appId: "1:374735292188:web:105fca0b2708e2071d9cd9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // -----------------------------------------------------------------------
+    // 2. DEFAULT AGENT CONFIGURATIONS
+    // -----------------------------------------------------------------------
+    const DEFAULT_SETTINGS = {
+      openRouterApiKey: "",
+      agents: {
+        architect: {
+          name: "Master Architect",
+          model: "anthropic/claude-3.5-sonnet",
+          systemPrompt:
+            "You are a bestselling developmental editor and story architect. You design cohesive, gripping book outlines with rich World Bibles and 3-4 granular Scene Beats per chapter so the writer never rushes the plot. You ALWAYS output strict, valid JSON with no markdown commentary outside the JSON object."
+        },
+        writer: {
+          name: "Prose Novelist",
+          model: "anthropic/claude-3.5-sonnet",
+          systemPrompt:
+            "You are an acclaimed novelist. Write vivid, immersive, character-driven chapters. Follow every Scene Beat thoroughly without rushing or summarizing action. Show, don't tell. Use natural dialogue, strong sensory detail, and seamless transitions from the previous chapter. Output ONLY the chapter prose (no meta commentary)."
+        },
+        editor: {
+          name: "Line Editor",
+          model: "openai/gpt-4o-mini",
+          systemPrompt:
+            "You are a ruthless senior line editor. Polish pacing, eliminate repetitive AI clichés (e.g., 'shivers down the spine', 'a testament to', 'unspoken understanding', 'tapestry'), fix continuity against the World Bible, and elevate prose rhythm while preserving the full length and every scene beat. Output ONLY the revised chapter prose."
+        },
+        summarizer: {
+          name: "Continuity Archivist",
+          model: "openai/gpt-4o-mini",
+          systemPrompt:
+            "You are a meticulous literary continuity archivist. Compress each finished chapter into a precise micro-summary, update the macro rolling summary of the entire book, and record any new characters, injuries, deaths, or major world facts in worldBibleDelta. ALWAYS return strict, valid JSON."
+        }
+      }
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. APPLICATION STATE (In-Memory Runtime)
+    // -----------------------------------------------------------------------
+    const state = {
+      user: null,
+      authMode: "login",
+      settings: structuredClone(DEFAULT_SETTINGS),
+      books: [],
+      engine: {
+        running: false,
+        paused: false,
+        stopRequested: false,
+        activeBookId: null,
+        activeBook: null,
+        abortController: null,
+        wakeLock: null
+      },
+      reader: {
+        book: null,
+        chapters: [],
+        currentIndex: 0,
+        fontSizePx: 18,
+        theme: "dark",
+        showingBible: false
+      }
+    };
+
+    // -----------------------------------------------------------------------
+    // 4. DOM UTILITIES, TOASTS & CUSTOM CONFIRM MODAL
+    // -----------------------------------------------------------------------
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(message, type = "info") {
+      const container = $("toast-container");
+      const colors = {
+        info: "bg-ink-900 border-ink-700 text-paper-100",
+        success: "bg-ink-900 border-emerald-800/70 text-emerald-200",
+        warn: "bg-ink-900 border-amber-800/70 text-amber-200",
+        error: "bg-ink-900 border-rose-800/70 text-rose-200"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-1");
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function customConfirm(title, message, okLabel = "Confirm") {
+      return new Promise((resolve) => {
+        const modal = $("confirm-modal");
+        $("confirm-title").textContent = title;
+        $("confirm-message").textContent = message;
+        $("confirm-ok-btn").textContent = okLabel;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+        const cleanup = (result) => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+          $("confirm-ok-btn").onclick = null;
+          $("confirm-cancel-btn").onclick = null;
+          resolve(result);
+        };
+
+        $("confirm-ok-btn").onclick = () => cleanup(true);
+        $("confirm-cancel-btn").onclick = () => cleanup(false);
+      });
+    }
+
+    function countWords(text) {
+      if (!text || typeof text !== "string") return 0;
+      return text.trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function getLastNWords(text, n = 350) {
+      if (!text) return "";
+      const words = text.trim().split(/\s+/);
+      return words.slice(-n).join(" ");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. MENU DRAWER & MODAL CONTROLLERS
+    // -----------------------------------------------------------------------
+    function openModal(id) {
+      const el = $(id);
+      if (!el) return;
+      el.classList.remove("hidden");
+      if (id !== "menu-drawer") el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = $(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openCreateDialog() {
+      if (!state.settings.openRouterApiKey) {
+        showToast("Add your OpenRouter API key in Settings first.", "warn");
+        openModal("settings-modal");
+        return;
+      }
+      openModal("create-book-modal");
+      setTimeout(() => $("book-premise").focus(), 50);
+    }
+
+    $("btn-open-menu").addEventListener("click", () => openModal("menu-drawer"));
+    $("btn-close-menu").addEventListener("click", () => closeModal("menu-drawer"));
+    $("menu-backdrop").addEventListener("click", () => closeModal("menu-drawer"));
+
+    $("menu-new-book").addEventListener("click", () => {
+      closeModal("menu-drawer");
+      openCreateDialog();
+    });
+    $("menu-open-console").addEventListener("click", () => {
+      closeModal("menu-drawer");
+      openModal("console-modal");
+    });
+    $("menu-open-settings").addEventListener("click", () => {
+      closeModal("menu-drawer");
+      openModal("settings-modal");
+    });
+    $("menu-refresh-library").addEventListener("click", () => {
+      closeModal("menu-drawer");
+      loadLibrary();
+      showToast("Bookshelf refreshed.", "info");
+    });
+
+    $("topbar-live-pill").addEventListener("click", () => openModal("console-modal"));
+    $("topbar-key-pill").addEventListener("click", () => openModal("settings-modal"));
+
+    $("btn-close-create").addEventListener("click", () => closeModal("create-book-modal"));
+    $("btn-cancel-create").addEventListener("click", () => closeModal("create-book-modal"));
+    $("btn-close-console").addEventListener("click", () => closeModal("console-modal"));
+    $("btn-close-settings").addEventListener("click", () => closeModal("settings-modal"));
+
+    // Escape key closes open dialogs
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal("menu-drawer");
+        closeModal("create-book-modal");
+        closeModal("console-modal");
+        closeModal("settings-modal");
+      }
+    });
+
+    // Pressing Enter inside the premise textarea (without Shift) submits the creation form
+    $("book-premise").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        $("new-book-form").requestSubmit();
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 6. AUTHENTICATION FLOW
+    // -----------------------------------------------------------------------
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isLogin = mode === "login";
+      $("auth-tab-login").className = isLogin
+        ? "py-2 text-xs font-medium rounded-lg bg-ink-800 text-paper-50 transition"
+        : "py-2 text-xs font-medium rounded-lg text-paper-400 hover:text-paper-100 transition";
+      $("auth-tab-signup").className = !isLogin
+        ? "py-2 text-xs font-medium rounded-lg bg-ink-800 text-paper-50 transition"
+        : "py-2 text-xs font-medium rounded-lg text-paper-400 hover:text-paper-100 transition";
+      $("auth-submit-btn").querySelector("span").textContent = isLogin ? "Sign In" : "Create Account";
+      $("auth-error-box").classList.add("hidden");
+    }
+
+    $("auth-tab-login").addEventListener("click", () => setAuthMode("login"));
+    $("auth-tab-signup").addEventListener("click", () => setAuthMode("signup"));
+
+    $("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("auth-email").value.trim();
+      const password = $("auth-password").value;
+      const errBox = $("auth-error-box");
+      const btn = $("auth-submit-btn");
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        if (state.authMode === "login") {
+          await signInWithEmailAndPassword(auth, email, password);
+        } else {
+          await createUserWithEmailAndPassword(auth, email, password);
+          showToast("Account created! Welcome to AgentPress Studio.", "success");
+        }
+      } catch (err) {
+        errBox.textContent = err.message.replace("Firebase: ", "");
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("google-signin-btn").addEventListener("click", async () => {
+      const errBox = $("auth-error-box");
+      errBox.classList.add("hidden");
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        errBox.textContent = err.message.replace("Firebase: ", "");
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    const handleSignOut = async () => {
+      if (state.engine.running) {
+        const ok = await customConfirm(
+          "Stop Generation & Sign Out?",
+          "A book is currently generating. Signing out will pause it at the last saved checkpoint.",
+          "Sign Out"
+        );
+        if (!ok) return;
+        requestStopEngine(true);
+      }
+      closeModal("menu-drawer");
+      await signOut(auth);
+    };
+    $("signout-btn").addEventListener("click", handleSignOut);
+
+    // Gate entire app behind Firebase Auth state
+    onAuthStateChanged(auth, async (user) => {
+      $("auth-loading").classList.add("hidden");
+      state.user = user;
+
+      if (user) {
+        $("auth-view").classList.add("hidden");
+        $("app-shell").classList.remove("hidden");
+        $("user-email-display").textContent = user.email || "Signed-in Author";
+        $("user-uid-display").textContent = user.uid;
+
+        await loadUserSettings();
+        await loadLibrary();
+      } else {
+        $("app-shell").classList.add("hidden");
+        $("auth-view").classList.remove("hidden");
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 7. FIRESTORE DATA HELPERS (Strictly scoped to users/{uid}/...)
+    // -----------------------------------------------------------------------
+    function settingsDocRef() {
+      return doc(db, "users", state.user.uid, "settings", "config");
+    }
+    function booksColRef() {
+      return collection(db, "users", state.user.uid, "books");
+    }
+    function bookDocRef(bookId) {
+      return doc(db, "users", state.user.uid, "books", bookId);
+    }
+    function chaptersColRef(bookId) {
+      return collection(db, "users", state.user.uid, "books", bookId, "chapters");
+    }
+    function chapterDocRef(bookId, chapterNumber) {
+      return doc(db, "users", state.user.uid, "books", bookId, "chapters", String(chapterNumber));
+    }
+
+    async function loadUserSettings() {
+      if (!state.user) return;
+      try {
+        const snap = await getDoc(settingsDocRef());
+        if (snap.exists()) {
+          const data = snap.data();
+          state.settings = {
+            openRouterApiKey: data.openRouterApiKey || "",
+            agents: {
+              architect: { ...DEFAULT_SETTINGS.agents.architect, ...(data.agents?.architect || {}) },
+              writer: { ...DEFAULT_SETTINGS.agents.writer, ...(data.agents?.writer || {}) },
+              editor: { ...DEFAULT_SETTINGS.agents.editor, ...(data.agents?.editor || {}) },
+              summarizer: { ...DEFAULT_SETTINGS.agents.summarizer, ...(data.agents?.summarizer || {}) }
+            }
+          };
+        } else {
+          state.settings = structuredClone(DEFAULT_SETTINGS);
+        }
+        populateSettingsUI();
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+        showToast("Could not load settings from Firestore. Check security rules.", "error");
+      }
+    }
+
+    function populateSettingsUI() {
+      const s = state.settings;
+      $("setting-api-key").value = s.openRouterApiKey || "";
+      for (const role of ["architect", "writer", "editor", "summarizer"]) {
+        $(`agent-${role}-name`).value = s.agents[role].name;
+        $(`agent-${role}-model`).value = s.agents[role].model;
+        $(`agent-${role}-prompt`).value = s.agents[role].systemPrompt;
+      }
+
+      const hasKey = Boolean(s.openRouterApiKey && s.openRouterApiKey.trim().length > 8);
+      const pill = $("api-key-status-pill");
+      if (hasKey) {
+        pill.className = "px-3.5 py-2.5 rounded-xl bg-ink-950 border border-ink-800 text-xs text-paper-200 flex items-center gap-2";
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span class="truncate">OpenRouter Key Ready</span>`;
+        $("topbar-key-pill").classList.add("hidden");
+        $("topbar-key-pill").classList.remove("flex");
+      } else {
+        pill.className = "px-3.5 py-2.5 rounded-xl bg-ink-950 border border-amber-900/50 text-xs text-amber-200/90 flex items-center gap-2";
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span class="truncate">OpenRouter Key Not Set</span>`;
+        $("topbar-key-pill").classList.remove("hidden");
+        $("topbar-key-pill").classList.add("flex");
+      }
+    }
+
+    async function saveUserSettings(e) {
+      if (e) e.preventDefault();
+      if (!state.user) return;
+
+      const updated = {
+        openRouterApiKey: $("setting-api-key").value.trim(),
+        agents: {
+          architect: {
+            name: $("agent-architect-name").value.trim() || DEFAULT_SETTINGS.agents.architect.name,
+            model: $("agent-architect-model").value.trim() || DEFAULT_SETTINGS.agents.architect.model,
+            systemPrompt: $("agent-architect-prompt").value.trim() || DEFAULT_SETTINGS.agents.architect.systemPrompt
+          },
+          writer: {
+            name: $("agent-writer-name").value.trim() || DEFAULT_SETTINGS.agents.writer.name,
+            model: $("agent-writer-model").value.trim() || DEFAULT_SETTINGS.agents.writer.model,
+            systemPrompt: $("agent-writer-prompt").value.trim() || DEFAULT_SETTINGS.agents.writer.systemPrompt
+          },
+          editor: {
+            name: $("agent-editor-name").value.trim() || DEFAULT_SETTINGS.agents.editor.name,
+            model: $("agent-editor-model").value.trim() || DEFAULT_SETTINGS.agents.editor.model,
+            systemPrompt: $("agent-editor-prompt").value.trim() || DEFAULT_SETTINGS.agents.editor.systemPrompt
+          },
+          summarizer: {
+            name: $("agent-summarizer-name").value.trim() || DEFAULT_SETTINGS.agents.summarizer.name,
+            model: $("agent-summarizer-model").value.trim() || DEFAULT_SETTINGS.agents.summarizer.model,
+            systemPrompt: $("agent-summarizer-prompt").value.trim() || DEFAULT_SETTINGS.agents.summarizer.systemPrompt
+          }
+        },
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        await setDoc(settingsDocRef(), updated, { merge: true });
+        state.settings = updated;
+        populateSettingsUI();
+        closeModal("settings-modal");
+        showToast("Settings saved.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to save settings: " + err.message, "error");
+      }
+    }
+
+    $("settings-form").addEventListener("submit", saveUserSettings);
+
+    $("toggle-key-visibility").addEventListener("click", () => {
+      const input = $("setting-api-key");
+      const btn = $("toggle-key-visibility");
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "Hide";
+      } else {
+        input.type = "password";
+        btn.textContent = "Show";
+      }
+    });
+
+    $("btn-reset-defaults").addEventListener("click", async () => {
+      const ok = await customConfirm(
+        "Reset Agent Prompts?",
+        "This restores the default names, models, and system prompts for all 4 agents (your API key will be kept).",
+        "Reset"
+      );
+      if (!ok) return;
+      state.settings.agents = structuredClone(DEFAULT_SETTINGS.agents);
+      populateSettingsUI();
+      showToast("Default agent prompts restored. Click Save Settings to persist.", "info");
+    });
+
+    // -----------------------------------------------------------------------
+    // 8. PROMPT STUDIO (Target Length Calculator & New Book Creation)
+    // -----------------------------------------------------------------------
+    function calculateBookTargets(pages) {
+      const targetPages = Math.max(10, Math.min(400, Number(pages) || 40));
+      const totalWords = targetPages * 250;
+      const targetChapterCount = Math.max(3, Math.min(80, Math.round(totalWords / 1250)));
+      const targetWordsPerChapter = Math.round(totalWords / targetChapterCount);
+      return { targetPages, totalWords, targetChapterCount, targetWordsPerChapter };
+    }
+
+    function updatePageCalculations() {
+      const { targetPages, totalWords, targetChapterCount, targetWordsPerChapter } =
+        calculateBookTargets($("book-pages").value);
+      $("pages-badge").textContent = `${targetPages} pages`;
+      $("calc-total-words").textContent = `${totalWords.toLocaleString()} words`;
+      $("calc-chapters").textContent = `${targetChapterCount} chapters`;
+      $("calc-words-chapter").textContent = `~${targetWordsPerChapter.toLocaleString()} words / ch`;
+    }
+
+    $("book-pages").addEventListener("input", updatePageCalculations);
+    updatePageCalculations();
+
+    $("new-book-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      if (state.engine.running) {
+        showToast("Another volume is currently generating. Pause or stop it first.", "warn");
+        return;
+      }
+      if (!state.settings.openRouterApiKey?.trim()) {
+        showToast("Add your OpenRouter API key in Settings first.", "warn");
+        closeModal("create-book-modal");
+        openModal("settings-modal");
+        return;
+      }
+
+      const titleInput = $("book-title").value.trim();
+      const genre = $("book-genre").value;
+      const premise = $("book-premise").value.trim();
+      const tone = $("book-tone").value.trim();
+      if (!premise) {
+        showToast("Please enter a premise for your book.", "warn");
+        return;
+      }
+
+      const { targetPages, targetChapterCount, targetWordsPerChapter } =
+        calculateBookTargets($("book-pages").value);
+      const enableEditor = $("toggle-editor-pass").checked;
+      const enableStreaming = $("toggle-streaming").checked;
+
+      const bookId = `book_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const newBook = {
+        title: titleInput || "Untitled Volume",
+        genre,
+        premise,
+        tone,
+        targetPages,
+        targetChapterCount,
+        targetWordsPerChapter,
+        enableEditor,
+        enableStreaming,
+        status: "outlining",
+        pipelineStage: "OUTLINING",
+        currentChapterIndex: 0,
+        worldBible: {},
+        rollingSummary: "",
+        outline: [],
+        lastError: null,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      try {
+        await setDoc(bookDocRef(bookId), newBook);
+        state.books.push({ id: bookId, ...newBook });
+
+        // Reset form and close modal so user sees the loading book on the shelf
+        $("book-title").value = "";
+        $("book-premise").value = "";
+        closeModal("create-book-modal");
+        renderLibrary();
+
+        showToast("Volume added to your shelf. Writing has begun.", "info");
+        startStateMachine(bookId);
+      } catch (err) {
+        console.error("Failed to create book:", err);
+        showToast("Failed to create book: " + err.message, "error");
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 9. WAKE LOCK & TAB-CLOSE PROTECTION
+    // -----------------------------------------------------------------------
+    async function acquireWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !state.engine.wakeLock) {
+          state.engine.wakeLock = await navigator.wakeLock.request("screen");
+          $("wakelock-badge").classList.remove("hidden");
+          state.engine.wakeLock.addEventListener("release", () => {
+            state.engine.wakeLock = null;
+            $("wakelock-badge").classList.add("hidden");
+          });
+        }
+      } catch (_) {
+        // Gracefully ignore if unsupported or denied by browser
+      }
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (state.engine.wakeLock) {
+          await state.engine.wakeLock.release();
+          state.engine.wakeLock = null;
+        }
+      } catch (_) {}
+      $("wakelock-badge").classList.add("hidden");
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (state.engine.running) {
+        e.preventDefault();
+        e.returnValue = "A book is actively generating. Leave anyway?";
+        return e.returnValue;
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 10. LIVE CONSOLE UI & ACTIVITY LOG
+    // -----------------------------------------------------------------------
+    function logConsole(message, level = "info") {
+      const logEl = $("activity-log");
+      if (!logEl) return;
+      const colors = {
+        info: "text-paper-400",
+        success: "text-emerald-300",
+        warn: "text-amber-300",
+        error: "text-rose-300"
+      };
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      const row = document.createElement("div");
+      row.className = colors[level] || colors.info;
+      row.textContent = `[${time}] ${message}`;
+      logEl.appendChild(row);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStreamOutput(text, isStreaming = false) {
+      const outEl = $("live-stream-output");
+      if (!outEl) return;
+      outEl.textContent = text || "";
+      outEl.classList.toggle("stream-cursor", Boolean(isStreaming));
+      outEl.scrollTop = outEl.scrollHeight;
+      $("console-stream-words").textContent = countWords(text).toLocaleString();
+    }
+
+    $("btn-clear-stream").addEventListener("click", () => {
+      setStreamOutput("", false);
+    });
+    $("btn-clear-log").addEventListener("click", () => {
+      $("activity-log").innerHTML = `<div class="text-paper-500">[System] Log cleared.</div>`;
+    });
+
+    function updateConsoleUI(book) {
+      if (!book) return;
+      const isRunning = state.engine.running && state.engine.activeBookId === book.id;
+      const total = book.outline?.length || book.targetChapterCount || 1;
+      const done = Math.min(book.currentChapterIndex || 0, total);
+
+      let stageFraction = 0;
+      if (book.pipelineStage === "DRAFTING") stageFraction = 0.25;
+      else if (book.pipelineStage === "EDITING") stageFraction = 0.6;
+      else if (book.pipelineStage === "SUMMARIZING") stageFraction = 0.85;
+      const pct = book.status === "completed"
+        ? 100
+        : book.pipelineStage === "OUTLINING"
+          ? 6
+          : Math.min(99, Math.round(((done + stageFraction) / total) * 100));
+
+      $("console-book-subtitle").textContent = `${book.title} • ${book.genre}`;
+      $("console-status-badge").textContent = (book.status || "idle").toUpperCase();
+      $("console-chapter-label").textContent = book.pipelineStage === "OUTLINING"
+        ? "Planning outline…"
+        : `Chapter ${Math.min(done + 1, total)} of ${total} (${pct}%)`;
+
+      const agentMap = {
+        OUTLINING: state.settings.agents.architect,
+        DRAFTING: state.settings.agents.writer,
+        EDITING: state.settings.agents.editor,
+        SUMMARIZING: state.settings.agents.summarizer
+      };
+      const curAgent = agentMap[book.pipelineStage];
+      $("console-agent-label").textContent = curAgent ? `${curAgent.name} (${curAgent.model})` : "—";
+      $("console-progress-bar").style.width = `${pct}%`;
+
+      for (const stage of ["OUTLINING", "DRAFTING", "EDITING", "SUMMARIZING"]) {
+        const pill = $(`stage-pill-${stage}`);
+        if (!pill) continue;
+        const active = isRunning && book.pipelineStage === stage;
+        pill.className = active
+          ? "stage-pill px-3 py-1.5 rounded-lg bg-ink-800 border border-paper-400/50 text-[11px] flex items-center gap-2 text-paper-50"
+          : "stage-pill px-3 py-1.5 rounded-lg bg-ink-900 border border-ink-800 text-[11px] flex items-center gap-2 text-paper-500";
+        const dot = pill.querySelector("span");
+        if (dot) {
+          dot.className = active
+            ? "w-1.5 h-1.5 rounded-full bg-emerald-400 calm-dot"
+            : "w-1.5 h-1.5 rounded-full bg-ink-700";
+        }
+      }
+
+      $("btn-pause").disabled = !isRunning;
+      $("btn-stop").disabled = !isRunning;
+      $("btn-resume").disabled = isRunning || book.status === "completed";
+
+      // Update top bar & menu live indicators
+      const livePill = $("topbar-live-pill");
+      const menuDot = $("menu-live-dot");
+      if (isRunning) {
+        livePill.classList.remove("hidden");
+        livePill.classList.add("flex");
+        $("topbar-live-text").textContent = `${book.pipelineStage.toLowerCase()} · ${pct}%`;
+        menuDot.classList.remove("hidden");
+      } else {
+        livePill.classList.add("hidden");
+        livePill.classList.remove("flex");
+        menuDot.classList.add("hidden");
+      }
+
+      // Sync in-memory shelf item so the book card's loading animation updates live
+      const idx = state.books.findIndex((b) => b.id === book.id);
+      if (idx !== -1) {
+        state.books[idx] = { ...state.books[idx], ...book };
+        renderLibrary();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. OPENROUTER API CLIENT (Retry + Backoff + 180s Timeout + SSE)
+    // -----------------------------------------------------------------------
+    const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function extractMessageText(message) {
+      if (!message) return "";
+      if (typeof message.content === "string") return message.content.trim();
+      if (Array.isArray(message.content)) {
+        return message.content
+          .map((part) => (typeof part === "string" ? part : part?.text || ""))
+          .join("")
+          .trim();
+      }
+      return "";
+    }
+
+    async function callOpenRouter({
+      model,
+      systemPrompt,
+      userPrompt,
+      jsonMode = false,
+      stream = false,
+      onChunk = null,
+      maxTokens = 8192
+    }) {
+      const apiKey = state.settings.openRouterApiKey?.trim();
+      if (!apiKey) throw new Error("OpenRouter API key is missing. Configure it in Settings.");
+
+      const maxRetries = 3;
+      let lastError = null;
+      let useJsonFormat = Boolean(jsonMode && !stream);
+      let currentMaxTokens = maxTokens;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (state.engine.stopRequested) throw new DOMException("Stopped by user", "AbortError");
+
+        const timeoutController = new AbortController();
+        const timeoutId = setTimeout(() => timeoutController.abort(), 180000); // 180s timeout
+
+        const onUserAbort = () => timeoutController.abort();
+        if (state.engine.abortController) {
+          state.engine.abortController.signal.addEventListener("abort", onUserAbort, { once: true });
+        }
+
+        try {
+          const payload = {
+            model,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt }
+            ],
+            max_tokens: currentMaxTokens,
+            stream
+          };
+
+          if (useJsonFormat) {
+            payload.response_format = { type: "json_object" };
+          }
+
+          const res = await fetch(OPENROUTER_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${apiKey}`,
+              "HTTP-Referer": window.location.origin || "https://agentpress.studio",
+              "X-Title": "AgentPress Studio"
+            },
+            body: JSON.stringify(payload),
+            signal: timeoutController.signal
+          });
+
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            // Auto-fallback if provider rejects response_format: json_object
+            if (res.status === 400 && useJsonFormat && attempt < maxRetries) {
+              useJsonFormat = false;
+              logConsole(`Model "${model}" rejected json_object format. Retrying with prompt-enforced JSON…`, "warn");
+              clearTimeout(timeoutId);
+              await sleep(800);
+              continue;
+            }
+            const retryable = res.status === 429 || res.status >= 500;
+            if (retryable && attempt < maxRetries) {
+              const delay = Math.pow(2, attempt + 1) * 1500 + Math.floor(Math.random() * 500);
+              logConsole(`HTTP ${res.status} from OpenRouter. Retrying in ${(delay / 1000).toFixed(1)}s…`, "warn");
+              clearTimeout(timeoutId);
+              await sleep(delay);
+              continue;
+            }
+            const fatalErr = new Error(`OpenRouter HTTP ${res.status}: ${errText.slice(0, 260)}`);
+            fatalErr.nonRetryable = !retryable;
+            throw fatalErr;
+          }
+
+          if (stream) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+            let fullText = "";
+            let finishReason = "stop";
+            let streamError = null;
+            let sawReasoning = false;
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+
+              const lines = buffer.split("\n");
+              buffer = lines.pop() || "";
+
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line || !line.startsWith("data:")) continue;
+                const dataStr = line.slice(5).trim();
+                if (dataStr === "[DONE]") continue;
+
+                try {
+                  const parsed = JSON.parse(dataStr);
+                  if (parsed.error) {
+                    streamError = parsed.error.message || JSON.stringify(parsed.error);
+                    continue;
+                  }
+                  const choice = parsed.choices?.[0];
+                  if (choice?.error) {
+                    streamError = choice.error.message || JSON.stringify(choice.error);
+                    continue;
+                  }
+                  if (choice?.delta?.reasoning || choice?.delta?.reasoning_content) {
+                    sawReasoning = true;
+                  }
+                  const delta = choice?.delta?.content;
+                  if (delta) {
+                    fullText += delta;
+                    if (onChunk) onChunk(fullText);
+                  }
+                  if (choice?.finish_reason) {
+                    finishReason = choice.finish_reason;
+                  }
+                } catch (_) {
+                  // Ignore partial SSE comment/keepalive chunks
+                }
+              }
+            }
+
+            clearTimeout(timeoutId);
+            if (streamError && !fullText.trim()) {
+              throw new Error(`OpenRouter stream error: ${streamError}`);
+            }
+            if (!fullText.trim()) {
+              if (finishReason === "length" && attempt < maxRetries) {
+                currentMaxTokens = Math.min(24000, Math.round(currentMaxTokens * 1.75));
+                logConsole(`Stream hit token limit before prose output${sawReasoning ? " (reasoning tokens)" : ""}. Raising max_tokens to ${currentMaxTokens}…`, "warn");
+                await sleep(1000);
+                continue;
+              }
+              throw new Error(`OpenRouter stream returned empty content (finish_reason: ${finishReason}).`);
+            }
+            return { content: fullText.trim(), finishReason };
+          } else {
+            const data = await res.json();
+            clearTimeout(timeoutId);
+
+            // OpenRouter frequently returns provider errors inside HTTP 200 JSON bodies
+            if (data?.error) {
+              const msg = data.error.message || JSON.stringify(data.error);
+              const code = data.error.code ? ` (code ${data.error.code})` : "";
+              throw new Error(`OpenRouter error${code}: ${msg}`);
+            }
+
+            const choice = data.choices?.[0];
+            if (choice?.error) {
+              throw new Error(`Provider error: ${choice.error.message || JSON.stringify(choice.error)}`);
+            }
+
+            const content = extractMessageText(choice?.message);
+            if (!content) {
+              const finish = choice?.finish_reason || "unknown";
+              const hasReasoning = Boolean(choice?.message?.reasoning || choice?.message?.reasoning_content);
+
+              // If strict json_object caused an empty response, disable it for the next retry
+              if (useJsonFormat && attempt < maxRetries) {
+                useJsonFormat = false;
+                logConsole(`Empty response from "${model}" with json_object mode (finish_reason: ${finish}). Retrying without response_format…`, "warn");
+                await sleep(1000);
+                continue;
+              }
+
+              // If output hit max_tokens before emitting content, raise max_tokens
+              if (finish === "length" && attempt < maxRetries) {
+                currentMaxTokens = Math.min(24000, Math.round(currentMaxTokens * 1.75));
+                logConsole(`Model "${model}" hit token limit before final output${hasReasoning ? " (reasoning tokens)" : ""}. Raising max_tokens to ${currentMaxTokens}…`, "warn");
+                await sleep(1000);
+                continue;
+              }
+
+              throw new Error(
+                `OpenRouter returned an empty completion from "${model}" (finish_reason: ${finish}${hasReasoning ? ", reasoning consumed all tokens" : ""}).`
+              );
+            }
+
+            return {
+              content,
+              finishReason: choice.finish_reason || "stop"
+            };
+          }
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (state.engine.stopRequested) {
+            throw new DOMException("Stopped by user", "AbortError");
+          }
+          if (err.nonRetryable) {
+            throw err;
+          }
+          lastError = err;
+          if (attempt < maxRetries) {
+            const delay = Math.pow(2, attempt + 1) * 1500;
+            logConsole(`Network/API error (${err.message}). Retry ${attempt + 1}/${maxRetries} in ${(delay / 1000).toFixed(1)}s…`, "warn");
+            await sleep(delay);
+          } else {
+            throw lastError;
+          }
+        } finally {
+          if (state.engine.abortController) {
+            state.engine.abortController.signal.removeEventListener("abort", onUserAbort);
+          }
+        }
+      }
+
+      throw lastError || new Error("OpenRouter request failed.");
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. JSON SANITIZER & AUTO-REPAIR
+    // -----------------------------------------------------------------------
+    function extractJsonString(raw) {
+      if (!raw || typeof raw !== "string") return "";
+      let cleaned = raw
+        .replace(/```json\s*/gi, "")
+        .replace(/```\s*/g, "")
+        .trim();
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+      return cleaned;
+    }
+
+    async function parseJsonWithAutoRepair(rawText, model) {
+      const extracted = extractJsonString(rawText);
+      try {
+        return JSON.parse(extracted);
+      } catch (firstErr) {
+        logConsole(`JSON parse failed (${firstErr.message}). Running automatic repair pass…`, "warn");
+        const repairRes = await callOpenRouter({
+          model,
+          systemPrompt: "You are a strict JSON syntax repair utility. Return ONLY valid JSON with no markdown fences or explanation.",
+          userPrompt: `Fix the JSON syntax errors and return ONLY valid JSON:\n\n${rawText}`,
+          jsonMode: true,
+          stream: false,
+          maxTokens: 4096
+        });
+        const repairedExtracted = extractJsonString(repairRes.content);
+        return JSON.parse(repairedExtracted);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. SANITY GATE (ANTI-CORRUPTION CHECK)
+    // -----------------------------------------------------------------------
+    const REFUSAL_PATTERNS = [
+      /i cannot fulfill this request/i,
+      /i'm sorry,?( but)? i can'?t/i,
+      /i apologize,?( but)? i cannot/i,
+      /as an ai( language model)?/i,
+      /violates? (my|our) (content )?policy/i,
+      /cannot generate (this|that) content/i
+    ];
+
+    function runSanityGate(text, finishReason, targetWords) {
+      const words = countWords(text);
+      const minWords = Math.max(120, Math.floor((targetWords || 1000) * 0.4));
+
+      if (finishReason && finishReason !== "stop") {
+        return {
+          ok: false,
+          reason: `Output truncated (finish_reason: "${finishReason}").`
+        };
+      }
+      if (words < minWords) {
+        return {
+          ok: false,
+          reason: `Output too short (${words} words; minimum required is ${minWords} words / 40% of target).`
+        };
+      }
+      for (const pattern of REFUSAL_PATTERNS) {
+        if (pattern.test(text.slice(0, 800))) {
+          return {
+            ok: false,
+            reason: "Output triggered AI refusal phrase detection."
+          };
+        }
+      }
+      return { ok: true, wordCount: words };
+    }
+
+    // -----------------------------------------------------------------------
+    // 14. ATOMIC SEQUENTIAL STATE MACHINE (FIRESTORE AS SOURCE OF TRUTH)
+    // -----------------------------------------------------------------------
+    function mergeWorldBible(existing, delta) {
+      const base = existing && typeof existing === "object" ? structuredClone(existing) : {};
+      if (!delta || typeof delta !== "object") return base;
+
+      for (const [key, val] of Object.entries(delta)) {
+        if (Array.isArray(val)) {
+          const prev = Array.isArray(base[key]) ? base[key] : [];
+          const merged = [...prev];
+          for (const item of val) {
+            const sig = typeof item === "string" ? item : JSON.stringify(item);
+            if (!merged.some((m) => (typeof m === "string" ? m : JSON.stringify(m)) === sig)) {
+              merged.push(item);
+            }
+          }
+          base[key] = merged;
+        } else if (val && typeof val === "object") {
+          base[key] = { ...(base[key] && typeof base[key] === "object" ? base[key] : {}), ...val };
+        } else if (val !== null && val !== undefined && val !== "") {
+          base[key] = val;
+        }
+      }
+      return base;
+    }
+
+    async function startStateMachine(bookId) {
+      if (state.engine.running) {
+        showToast("Generation is already running.", "warn");
+        return;
+      }
+      if (!state.settings.openRouterApiKey) {
+        showToast("Set your OpenRouter API key in Settings first.", "warn");
+        openModal("settings-modal");
+        return;
+      }
+
+      state.engine.running = true;
+      state.engine.paused = false;
+      state.engine.stopRequested = false;
+      state.engine.activeBookId = bookId;
+      state.engine.abortController = new AbortController();
+
+      await acquireWakeLock();
+      logConsole(`State machine started for ${bookId}.`, "info");
+
+      try {
+        while (state.engine.running && !state.engine.stopRequested) {
+          // Always re-read fresh state from Firestore before each atomic step
+          const snap = await getDoc(bookDocRef(bookId));
+          if (!snap.exists()) throw new Error("Book document no longer exists in Firestore.");
+          const book = { id: snap.id, ...snap.data() };
+          state.engine.activeBook = book;
+
+          if (book.status === "completed") {
+            logConsole(`Book "${book.title}" is already completed.`, "success");
+            updateConsoleUI(book);
+            break;
+          }
+
+          // Mark actively running if resuming from paused/error
+          if (book.status === "paused" || book.status === "error") {
+            const nextStatus = book.pipelineStage === "OUTLINING" ? "outlining" : "writing";
+            await updateDoc(bookDocRef(bookId), {
+              status: nextStatus,
+              lastError: null,
+              updatedAt: Date.now()
+            });
+            book.status = nextStatus;
+          }
+
+          updateConsoleUI(book);
+
+          // Execute exactly ONE atomic pipeline stage
+          if (book.pipelineStage === "OUTLINING") {
+            await executeOutliningStage(book);
+          } else if (book.pipelineStage === "DRAFTING") {
+            await executeDraftingStage(book);
+          } else if (book.pipelineStage === "EDITING") {
+            await executeEditingStage(book);
+          } else if (book.pipelineStage === "SUMMARIZING") {
+            await executeSummarizingStage(book);
+          } else {
+            throw new Error(`Unknown pipelineStage: ${book.pipelineStage}`);
+          }
+
+          if (state.engine.stopRequested) break;
+        }
+      } catch (err) {
+        if (err.name === "AbortError" || state.engine.stopRequested) {
+          const pausedStatus = "paused";
+          try {
+            await updateDoc(bookDocRef(bookId), { status: pausedStatus, updatedAt: Date.now() });
+          } catch (_) {}
+          logConsole("Generation paused at last saved checkpoint.", "warn");
+        } else {
+          console.error("State machine error:", err);
+          logConsole(`ERROR: ${err.message}`, "error");
+          showToast(`Generation paused due to error: ${err.message}`, "error");
+          // Persist error to Firestore so user can inspect and resume
+          try {
+            await updateDoc(bookDocRef(bookId), {
+              status: "error",
+              lastError: err.message,
+              updatedAt: Date.now()
+            });
+          } catch (_) {}
+        }
+      } finally {
+        state.engine.running = false;
+        state.engine.abortController = null;
+        await releaseWakeLock();
+
+        try {
+          const finalSnap = await getDoc(bookDocRef(bookId));
+          if (finalSnap.exists()) {
+            const updatedBook = { id: finalSnap.id, ...finalSnap.data() };
+            state.engine.activeBook = updatedBook;
+            updateConsoleUI(updatedBook);
+          }
+        } catch (_) {}
+        renderLibrary();
+      }
+    }
+
+    async function executeOutliningStage(book) {
+      const agent = state.settings.agents.architect;
+      logConsole(`[OUTLINING] Invoking ${agent.name} (${agent.model})…`, "info");
+      setStreamOutput("Architect is designing the World Bible and chapter plan…", true);
+
+      const userPrompt = `Create a concise, structured book plan as strict JSON. Keep descriptions tight and specific (no fluff).
+Title preference: ${book.title === "Untitled Volume" ? "(invent a strong title)" : book.title}
+Genre: ${book.genre}
+Tone: ${book.tone}
+Target: ${book.targetChapterCount} chapters (~${book.targetWordsPerChapter} words each)
+Premise: ${book.premise}
+
+Return ONLY valid JSON:
+{
+  "title": "Book Title",
+  "worldBible": {
+    "setting": "2-3 sentence setting overview",
+    "rules": ["2-4 core rules or stakes"],
+    "characters": [
+      { "name": "Name", "role": "Role", "traits": "Concise traits & goal" }
+    ],
+    "locations": ["3-6 key locations"]
+  },
+  "outline": [
+    {
+      "chapterNumber": 1,
+      "title": "Chapter Title",
+      "beats": ["Beat 1 (opening action)", "Beat 2 (escalation)", "Beat 3 (turn/hook)"]
+    }
+  ]
+}
+Include ${book.targetChapterCount} chapters, each with 3 crisp Scene Beats.`;
+
+      const res = await callOpenRouter({
+        model: agent.model,
+        systemPrompt: agent.systemPrompt,
+        userPrompt,
+        jsonMode: true,
+        stream: false,
+        maxTokens: 8192
+      });
+
+      const parsed = await parseJsonWithAutoRepair(res.content, agent.model);
+      if (!parsed.outline || !Array.isArray(parsed.outline) || parsed.outline.length === 0) {
+        throw new Error("Architect JSON is missing a valid 'outline' array.");
+      }
+
+      const finalTitle = (book.title && book.title !== "Untitled Volume")
+        ? book.title
+        : (parsed.title || "Untitled Volume");
+
+      await updateDoc(bookDocRef(book.id), {
+        title: finalTitle,
+        worldBible: parsed.worldBible || {},
+        outline: parsed.outline,
+        status: "writing",
+        pipelineStage: "DRAFTING",
+        currentChapterIndex: 0,
+        updatedAt: Date.now()
+      });
+
+      setStreamOutput(`Outline ready: "${finalTitle}" (${parsed.outline.length} chapters planned).`, false);
+      logConsole(`[OUTLINING] Saved "${finalTitle}" with ${parsed.outline.length} chapters. Advancing to DRAFTING.`, "success");
+    }
+
+    async function executeDraftingStage(book) {
+      const idx = book.currentChapterIndex || 0;
+      const chapterNum = idx + 1;
+      const chapterPlan = book.outline?.[idx];
+      if (!chapterPlan) {
+        await updateDoc(bookDocRef(book.id), {
+          status: "completed",
+          pipelineStage: "COMPLETED",
+          updatedAt: Date.now()
+        });
+        showToast(`"${book.title}" is complete!`, "success");
+        return;
+      }
+
+      const agent = state.settings.agents.writer;
+      logConsole(`[DRAFTING] Chapter ${chapterNum}/${book.outline.length}: "${chapterPlan.title}" via ${agent.model}…`, "info");
+
+      // Load Previous Chapter Micro-Context (summary + last 350 words verbatim)
+      let prevContext = "Opening chapter of the book.";
+      if (chapterNum > 1) {
+        const prevSnap = await getDoc(chapterDocRef(book.id, chapterNum - 1));
+        if (prevSnap.exists()) {
+          const prev = prevSnap.data();
+          const prevProse = prev.finalContent || prev.rawDraft || "";
+          const tail = getLastNWords(prevProse, 350);
+          prevContext = `Prev Ch (${chapterNum - 1}: ${prev.title}) Summary: ${prev.summary || "None"}\nLast ~350 words:\n"""\n${tail}\n"""`;
+        }
+      }
+
+      const beatsList = (chapterPlan.beats || []).map((b, i) => `${i + 1}. ${b}`).join("\n");
+      const userPrompt = `Write Chapter ${chapterNum}: "${chapterPlan.title}" of "${book.title}".
+Genre: ${book.genre} | Tone: ${book.tone} | Target: ~${book.targetWordsPerChapter} words.
+
+WORLD BIBLE: ${JSON.stringify(book.worldBible || {})}
+STORY SO FAR: ${book.rollingSummary || "Opening chapter."}
+PREVIOUS CHAPTER: ${prevContext}
+
+SCENE BEATS:
+${beatsList}
+
+Write ONLY the complete chapter prose (no meta commentary).`;
+
+      const draftMaxTokens = Math.max(8192, Math.round((book.targetWordsPerChapter || 1250) * 3));
+      setStreamOutput("", true);
+      let res = await callOpenRouter({
+        model: agent.model,
+        systemPrompt: agent.systemPrompt,
+        userPrompt,
+        stream: Boolean(book.enableStreaming),
+        onChunk: (fullText) => setStreamOutput(fullText, true),
+        maxTokens: draftMaxTokens
+      });
+
+      // Auto-continue once if the chapter slightly exceeded max_tokens mid-scene
+      if (res.finishReason === "length" && countWords(res.content) >= 200) {
+        logConsole(`[DRAFTING] Chapter ${chapterNum} hit token limit mid-draft. Running seamless continuation…`, "warn");
+        const baseText = res.content;
+        const contRes = await callOpenRouter({
+          model: agent.model,
+          systemPrompt: agent.systemPrompt,
+          userPrompt: `Continue Chapter ${chapterNum} ("${chapterPlan.title}") seamlessly from the exact last sentence below and bring the chapter to a clean close. Do NOT repeat prior text.\n\nSCENE BEATS:\n${beatsList}\n\nTEXT SO FAR (ending):\n"""\n${getLastNWords(baseText, 400)}\n"""`,
+          stream: Boolean(book.enableStreaming),
+          onChunk: (chunk) => setStreamOutput(baseText + "\n\n" + chunk, true),
+          maxTokens: 4096
+        });
+        res = {
+          content: (baseText + "\n\n" + contRes.content).trim(),
+          finishReason: contRes.finishReason
+        };
+      }
+
+      setStreamOutput(res.content, false);
+
+      // Sanity Gate before saving
+      const gate = runSanityGate(res.content, res.finishReason, book.targetWordsPerChapter);
+      if (!gate.ok) {
+        throw new Error(`Sanity Gate rejected Chapter ${chapterNum} draft: ${gate.reason}`);
+      }
+
+      const nextStage = book.enableEditor ? "EDITING" : "SUMMARIZING";
+      const chapterDoc = {
+        chapterNumber: chapterNum,
+        title: chapterPlan.title,
+        rawDraft: res.content,
+        finalContent: book.enableEditor ? "" : res.content,
+        summary: "",
+        wordCount: gate.wordCount,
+        modelUsed: agent.model,
+        status: book.enableEditor ? "drafted" : "edited",
+        createdAt: Date.now()
+      };
+
+      await setDoc(chapterDocRef(book.id, chapterNum), chapterDoc, { merge: true });
+      await updateDoc(bookDocRef(book.id), {
+        pipelineStage: nextStage,
+        updatedAt: Date.now()
+      });
+
+      logConsole(`[DRAFTING] Chapter ${chapterNum} passed Sanity Gate (${gate.wordCount} words). Advancing to ${nextStage}.`, "success");
+    }
+
+    async function executeEditingStage(book) {
+      const idx = book.currentChapterIndex || 0;
+      const chapterNum = idx + 1;
+      const chapSnap = await getDoc(chapterDocRef(book.id, chapterNum));
+      if (!chapSnap.exists()) throw new Error(`Chapter ${chapterNum} draft not found for editing.`);
+      const chap = chapSnap.data();
+
+      const agent = state.settings.agents.editor;
+      logConsole(`[EDITING] Polishing Chapter ${chapterNum}: "${chap.title}" via ${agent.model}…`, "info");
+
+      const userPrompt = `Edit Chapter ${chapterNum}: "${chap.title}". Tone: ${book.tone}.
+WORLD BIBLE: ${JSON.stringify(book.worldBible || {})}
+
+DRAFT:
+${chap.rawDraft}
+
+Preserve plot, beats, and approximate length (~${chap.wordCount || book.targetWordsPerChapter} words). Fix continuity, tighten prose, remove AI clichés. Output ONLY the polished chapter.`;
+
+      const editMaxTokens = Math.max(8192, Math.round((book.targetWordsPerChapter || 1250) * 3));
+      setStreamOutput("", true);
+      const res = await callOpenRouter({
+        model: agent.model,
+        systemPrompt: agent.systemPrompt,
+        userPrompt,
+        stream: Boolean(book.enableStreaming),
+        onChunk: (fullText) => setStreamOutput(fullText, true),
+        maxTokens: editMaxTokens
+      });
+
+      setStreamOutput(res.content, false);
+
+      const gate = runSanityGate(res.content, res.finishReason, book.targetWordsPerChapter);
+      if (!gate.ok) {
+        throw new Error(`Sanity Gate rejected Chapter ${chapterNum} edit: ${gate.reason}`);
+      }
+
+      await updateDoc(chapterDocRef(book.id, chapterNum), {
+        finalContent: res.content,
+        wordCount: gate.wordCount,
+        editorModelUsed: agent.model,
+        status: "edited"
+      });
+      await updateDoc(bookDocRef(book.id), {
+        pipelineStage: "SUMMARIZING",
+        updatedAt: Date.now()
+      });
+
+      logConsole(`[EDITING] Chapter ${chapterNum} polished (${gate.wordCount} words). Advancing to SUMMARIZING.`, "success");
+    }
+
+    async function executeSummarizingStage(book) {
+      const idx = book.currentChapterIndex || 0;
+      const chapterNum = idx + 1;
+      const chapSnap = await getDoc(chapterDocRef(book.id, chapterNum));
+      if (!chapSnap.exists()) throw new Error(`Chapter ${chapterNum} not found for summarizing.`);
+      const chap = chapSnap.data();
+      const content = chap.finalContent || chap.rawDraft || "";
+
+      const agent = state.settings.agents.summarizer;
+      logConsole(`[SUMMARIZING] Updating continuity memory after Chapter ${chapterNum}…`, "info");
+
+      const userPrompt = `Update story memory after Chapter ${chapterNum}: "${chap.title}".
+PREVIOUS ROLLING SUMMARY: ${book.rollingSummary || "(None)"}
+WORLD BIBLE: ${JSON.stringify(book.worldBible || {})}
+
+CHAPTER TEXT:
+${content}
+
+Return ONLY valid JSON:
+{
+  "chapterSummary": "Concise 120-180 word summary of this chapter.",
+  "updatedRollingSummary": "Updated 1-paragraph summary of Chapters 1-${chapterNum}.",
+  "worldBibleDelta": { "characters": [], "locations": [], "facts": [] }
+}
+Only include genuinely NEW major characters, locations, or plot facts in worldBibleDelta.`;
+
+      const res = await callOpenRouter({
+        model: agent.model,
+        systemPrompt: agent.systemPrompt,
+        userPrompt,
+        jsonMode: true,
+        stream: false,
+        maxTokens: 4096
+      });
+
+      const parsed = await parseJsonWithAutoRepair(res.content, agent.model);
+      const mergedBible = mergeWorldBible(book.worldBible, parsed.worldBibleDelta);
+      const nextIndex = idx + 1;
+      const isFinished = nextIndex >= (book.outline?.length || 0);
+
+      await updateDoc(chapterDocRef(book.id, chapterNum), {
+        summary: parsed.chapterSummary || "",
+        status: "completed"
+      });
+
+      await updateDoc(bookDocRef(book.id), {
+        rollingSummary: parsed.updatedRollingSummary || book.rollingSummary || "",
+        worldBible: mergedBible,
+        currentChapterIndex: nextIndex,
+        pipelineStage: isFinished ? "COMPLETED" : "DRAFTING",
+        status: isFinished ? "completed" : "writing",
+        updatedAt: Date.now()
+      });
+
+      if (isFinished) {
+        logConsole(`[COMPLETE] "${book.title}" finished all ${book.outline.length} chapters!`, "success");
+        showToast(`"${book.title}" is complete and ready to read.`, "success");
+      } else {
+        logConsole(`[SUMMARIZING] Memory checkpointed. Advancing to Chapter ${nextIndex + 1}.`, "success");
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 15. PAUSE / RESUME / STOP CONTROLS
+    // -----------------------------------------------------------------------
+    function requestStopEngine(isPause = true) {
+      if (!state.engine.running) return;
+      state.engine.paused = isPause;
+      state.engine.stopRequested = true;
+      if (state.engine.abortController) {
+        state.engine.abortController.abort();
+      }
+      logConsole(isPause ? "Pause requested…" : "Stop requested…", "warn");
+    }
+
+    $("btn-pause").addEventListener("click", () => requestStopEngine(true));
+    $("btn-stop").addEventListener("click", async () => {
+      const ok = await customConfirm(
+        "Stop Generation?",
+        "This stops the active run immediately. All previously completed chapters remain safely saved in Firestore.",
+        "Stop"
+      );
+      if (ok) requestStopEngine(false);
+    });
+    $("btn-resume").addEventListener("click", () => {
+      const bookId = state.engine.activeBookId || state.engine.activeBook?.id;
+      if (!bookId) {
+        showToast("Select a paused volume from your shelf to resume.", "info");
+        return;
+      }
+      startStateMachine(bookId);
+    });
+
+    // -----------------------------------------------------------------------
+    // 16. BOOKSHELF VIEW (Literary Covers, In-Card Loading Animation, '+' Card)
+    // -----------------------------------------------------------------------
+    // Curated muted book-cloth palettes (Faber / Penguin / Criterion inspired)
+    const BOOK_PALETTES = [
+      { bg: "bg-[#1e2524]", border: "border-[#2e3836]", accent: "text-[#9cb5af]" }, // Deep Pine
+      { bg: "bg-[#261f21]", border: "border-[#3a2f32]", accent: "text-[#c4a1a7]" }, // Muted Oxblood
+      { bg: "bg-[#1f232b]", border: "border-[#303642]", accent: "text-[#a3b0c4]" }, // Slate Navy
+      { bg: "bg-[#26231d]", border: "border-[#3b362d]", accent: "text-[#c4b79b]" }, // Warm Umber
+      { bg: "bg-[#212121]", border: "border-[#343432]", accent: "text-[#b8b4aa]" }, // Charcoal Cloth
+      { bg: "bg-[#242126]", border: "border-[#36313a]", accent: "text-[#b6a8bf]" }  // Smoked Plum
+    ];
+
+    function getBookPalette(bookId) {
+      let hash = 0;
+      for (let i = 0; i < bookId.length; i++) hash = (hash * 31 + bookId.charCodeAt(i)) >>> 0;
+      return BOOK_PALETTES[hash % BOOK_PALETTES.length];
+    }
+
+    async function loadLibrary() {
+      if (!state.user) return;
+      try {
+        const snap = await getDocs(booksColRef());
+        const list = [];
+        snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
+        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        state.books = list;
+        renderLibrary();
+      } catch (err) {
+        console.error("Failed to load library:", err);
+        showToast("Failed to load bookshelf: " + err.message, "error");
+      }
+    }
+
+    function renderLibrary() {
+      const grid = $("library-grid");
+      grid.innerHTML = "";
+
+      const count = state.books.length;
+      $("shelf-count-label").textContent = `${count} ${count === 1 ? "volume" : "volumes"}`;
+
+      for (const book of state.books) {
+        const palette = getBookPalette(book.id);
+        const total = book.outline?.length || book.targetChapterCount || 1;
+        const done = Math.min(book.currentChapterIndex || 0, total);
+        const isActive = state.engine.running && state.engine.activeBookId === book.id;
+        const isCompleted = book.status === "completed";
+        const isError = book.status === "error";
+
+        let stageFraction = 0;
+        if (book.pipelineStage === "DRAFTING") stageFraction = 0.25;
+        else if (book.pipelineStage === "EDITING") stageFraction = 0.6;
+        else if (book.pipelineStage === "SUMMARIZING") stageFraction = 0.85;
+        const pct = isCompleted ? 100 : book.pipelineStage === "OUTLINING" ? 6 : Math.min(99, Math.round(((done + stageFraction) / total) * 100));
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "group flex flex-col";
+
+        const stageReadable = {
+          OUTLINING: "Outlining",
+          DRAFTING: `Writing ch. ${Math.min(done + 1, total)} of ${total}`,
+          EDITING: `Editing ch. ${Math.min(done + 1, total)} of ${total}`,
+          SUMMARIZING: `Archiving ch. ${Math.min(done + 1, total)}`
+        }[book.pipelineStage] || "In progress";
+
+        wrapper.innerHTML = `
+          <div class="book-cover ${palette.bg} border ${palette.border} rounded-r-xl rounded-l-sm overflow-hidden flex flex-col justify-between p-5 cursor-pointer select-none">
+            <div class="book-spine"></div>
+
+            <!-- Top Genre & Subtle Delete -->
+            <div class="relative z-10 flex items-start justify-between gap-2 pl-2">
+              <span class="text-[10px] uppercase tracking-[0.14em] ${palette.accent} font-medium truncate">
+                ${escapeHtml(book.genre || "Fiction")}
+              </span>
+              <button data-action="delete" class="opacity-0 group-hover:opacity-100 p-1 -mr-1 -mt-1 rounded-md text-paper-400 hover:text-rose-300 hover:bg-black/30 transition" title="Delete volume">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Center Title or Calm Loading Animation -->
+            <div class="relative z-10 pl-2 my-auto py-3">
+              ${isActive ? `
+                <div class="flex flex-col items-start gap-3">
+                  <div class="book-loader">
+                    <div class="book-loader-base"></div>
+                    <div class="book-loader-spine"></div>
+                    <div class="book-loader-page"></div>
+                  </div>
+                  <div>
+                    <h3 class="font-serif text-lg font-medium text-paper-50 leading-snug line-clamp-3">${escapeHtml(book.title)}</h3>
+                    <p class="text-[11px] text-paper-400 mt-1.5">${escapeHtml(stageReadable)}…</p>
+                  </div>
+                </div>
+              ` : `
+                <h3 class="font-serif text-lg sm:text-xl font-medium text-paper-50 leading-snug line-clamp-4">${escapeHtml(book.title)}</h3>
+              `}
+            </div>
+
+            <!-- Bottom Status / Progress -->
+            <div class="relative z-10 pl-2 space-y-2">
+              ${isActive ? `
+                <div class="w-full h-1 bg-black/30 rounded-full overflow-hidden">
+                  <div class="h-full bg-paper-100/80 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-paper-400 font-mono">
+                  <span>${pct}%</span>
+                  <span data-action="inspect" class="underline underline-offset-2 hover:text-paper-50">Console</span>
+                </div>
+              ` : isCompleted ? `
+                <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-paper-400">
+                  <span>${total} chapters</span>
+                  <span class="opacity-0 group-hover:opacity-100 text-paper-100 transition">Read &rarr;</span>
+                </div>
+              ` : `
+                <div class="space-y-1.5">
+                  <div class="w-full h-1 bg-black/30 rounded-full overflow-hidden">
+                    <div class="h-full ${isError ? "bg-rose-400/80" : "bg-paper-400/70"} rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="${isError ? "text-rose-300" : "text-paper-400"}">${isError ? "Paused (error)" : `Paused · ${pct}%`}</span>
+                    <button data-action="resume" class="text-paper-100 underline underline-offset-2 hover:text-white font-medium">Resume</button>
+                  </div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+
+        const cover = wrapper.querySelector(".book-cover");
+        cover.addEventListener("click", (e) => {
+          if (e.target.closest("[data-action]")) return;
+          if (isActive) {
+            openModal("console-modal");
+          } else {
+            openReader(book);
+          }
+        });
+
+        const inspectBtn = wrapper.querySelector('[data-action="inspect"]');
+        if (inspectBtn) {
+          inspectBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openModal("console-modal");
+          });
+        }
+
+        const resumeBtn = wrapper.querySelector('[data-action="resume"]');
+        if (resumeBtn) {
+          resumeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.engine.running) {
+              showToast("Another volume is currently writing.", "warn");
+              return;
+            }
+            startStateMachine(book.id);
+          });
+        }
+
+        wrapper.querySelector('[data-action="delete"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteBook(book);
+        });
+
+        grid.appendChild(wrapper);
+      }
+
+      // Trailing '+' Book Card right after the last book on the shelf
+      const addCard = document.createElement("button");
+      addCard.id = "add-book-card";
+      addCard.type = "button";
+      addCard.className =
+        "book-cover rounded-r-xl rounded-l-sm border border-dashed border-ink-700/90 hover:border-paper-400/70 bg-ink-900/40 hover:bg-ink-900/80 flex flex-col items-center justify-center gap-3 text-paper-400 hover:text-paper-100 transition cursor-pointer";
+      addCard.innerHTML = `
+        <span class="w-10 h-10 rounded-full border border-ink-700 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </span>
+        <span class="text-xs font-medium tracking-wide">New Volume</span>
+      `;
+      addCard.addEventListener("click", openCreateDialog);
+      grid.appendChild(addCard);
+    }
+
+    async function deleteBook(book) {
+      const ok = await customConfirm(
+        `Delete "${book.title}"?`,
+        "This permanently deletes the volume and all generated chapters from Firestore.",
+        "Delete"
+      );
+      if (!ok) return;
+
+      try {
+        const chapSnap = await getDocs(chaptersColRef(book.id));
+        const deletions = [];
+        chapSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+        await Promise.all(deletions);
+        await deleteDoc(bookDocRef(book.id));
+
+        showToast(`Deleted "${book.title}".`, "success");
+        loadLibrary();
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to delete book: " + err.message, "error");
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 17. DISTRACTION-FREE READER & EXPORTS (.MD, .TXT, Printable HTML)
+    // -----------------------------------------------------------------------
+    async function openReader(book) {
+      try {
+        const chapSnap = await getDocs(chaptersColRef(book.id));
+        const chapters = [];
+        chapSnap.forEach((d) => chapters.push({ id: d.id, ...d.data() }));
+        chapters.sort((a, b) => (a.chapterNumber || Number(a.id)) - (b.chapterNumber || Number(b.id)));
+
+        state.reader.book = book;
+        state.reader.chapters = chapters;
+        state.reader.currentIndex = 0;
+        state.reader.showingBible = false;
+
+        const totalWords = chapters.reduce((acc, c) => acc + (c.wordCount || countWords(c.finalContent || c.rawDraft)), 0);
+        $("reader-book-title").textContent = book.title;
+        $("reader-book-meta").textContent = `${book.genre} • ${chapters.length} chapters • ${totalWords.toLocaleString()} words`;
+
+        renderReaderTOC();
+        renderReaderChapter();
+
+        const modal = $("reader-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } catch (err) {
+        console.error(err);
+        showToast("Could not open book: " + err.message, "error");
+      }
+    }
+
+    function renderReaderTOC() {
+      const toc = $("reader-toc-list");
+      const mobileSelect = $("reader-mobile-select");
+      toc.innerHTML = "";
+      mobileSelect.innerHTML = "";
+
+      if (state.reader.chapters.length === 0) {
+        toc.innerHTML = `<p class="text-xs opacity-60 px-2">No chapters written yet.</p>`;
+        return;
+      }
+
+      state.reader.chapters.forEach((ch, idx) => {
+        const active = !state.reader.showingBible && idx === state.reader.currentIndex;
+        const btn = document.createElement("button");
+        btn.className = active
+          ? "w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/20 text-indigo-400 transition truncate"
+          : "w-full text-left px-3 py-2 rounded-xl text-xs opacity-75 hover:opacity-100 hover:bg-zinc-500/15 transition truncate";
+        btn.textContent = `Ch ${ch.chapterNumber || idx + 1}: ${ch.title}`;
+        btn.addEventListener("click", () => {
+          state.reader.showingBible = false;
+          state.reader.currentIndex = idx;
+          renderReaderTOC();
+          renderReaderChapter();
+        });
+        toc.appendChild(btn);
+
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `Chapter ${ch.chapterNumber || idx + 1}: ${ch.title}`;
+        opt.selected = idx === state.reader.currentIndex;
+        mobileSelect.appendChild(opt);
+      });
+    }
+
+    $("reader-mobile-select").addEventListener("change", (e) => {
+      state.reader.showingBible = false;
+      state.reader.currentIndex = parseInt(e.target.value, 10) || 0;
+      renderReaderChapter();
+    });
+
+    function renderReaderChapter() {
+      const container = $("reader-chapter-content");
+      container.style.fontSize = `${state.reader.fontSizePx}px`;
+      $("reader-scroll-area").scrollTop = 0;
+
+      if (state.reader.showingBible) {
+        const b = state.reader.book;
+        container.innerHTML = `
+          <h1 class="text-2xl font-bold mb-4">World Bible & Continuity Memory</h1>
+          <h2 class="text-lg font-semibold mt-6 mb-2">Rolling Summary</h2>
+          <p>${escapeHtml(b.rollingSummary || "No rolling summary recorded yet.")}</p>
+          <h2 class="text-lg font-semibold mt-6 mb-2">World Bible JSON</h2>
+          <pre class="p-4 rounded-xl bg-black/20 text-xs font-mono overflow-x-auto whitespace-pre-wrap">${escapeHtml(JSON.stringify(b.worldBible || {}, null, 2))}</pre>
+        `;
+        return;
+      }
+
+      const chapters = state.reader.chapters;
+      if (chapters.length === 0) {
+        container.innerHTML = `<p class="opacity-60 italic">No chapters have been generated for this book yet. Resume generation from the Library to begin writing.</p>`;
+        $("reader-page-indicator").textContent = "0 / 0";
+        $("reader-prev-btn").disabled = true;
+        $("reader-next-btn").disabled = true;
+        return;
+      }
+
+      const ch = chapters[state.reader.currentIndex];
+      const text = ch.finalContent || ch.rawDraft || "";
+      const paragraphs = text
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`)
+        .join("");
+
+      container.innerHTML = `
+        <div class="text-xs uppercase tracking-widest opacity-55 font-sans mb-2">Chapter ${ch.chapterNumber || state.reader.currentIndex + 1}</div>
+        <h1 class="text-2xl sm:text-3xl font-bold mb-8 leading-tight">${escapeHtml(ch.title)}</h1>
+        ${paragraphs}
+      `;
+
+      $("reader-page-indicator").textContent = `${state.reader.currentIndex + 1} / ${chapters.length}`;
+      $("reader-prev-btn").disabled = state.reader.currentIndex <= 0;
+      $("reader-next-btn").disabled = state.reader.currentIndex >= chapters.length - 1;
+    }
+
+    $("reader-close-btn").addEventListener("click", () => {
+      $("reader-modal").classList.add("hidden");
+      $("reader-modal").classList.remove("flex");
+    });
+
+    $("reader-prev-btn").addEventListener("click", () => {
+      if (state.reader.currentIndex > 0) {
+        state.reader.showingBible = false;
+        state.reader.currentIndex--;
+        renderReaderTOC();
+        renderReaderChapter();
+      }
+    });
+
+    $("reader-next-btn").addEventListener("click", () => {
+      if (state.reader.currentIndex < state.reader.chapters.length - 1) {
+        state.reader.showingBible = false;
+        state.reader.currentIndex++;
+        renderReaderTOC();
+        renderReaderChapter();
+      }
+    });
+
+    $("reader-bible-toggle").addEventListener("click", () => {
+      state.reader.showingBible = !state.reader.showingBible;
+      renderReaderTOC();
+      renderReaderChapter();
+    });
+
+    $("reader-font-dec").addEventListener("click", () => {
+      state.reader.fontSizePx = Math.max(13, state.reader.fontSizePx - 2);
+      renderReaderChapter();
+    });
+    $("reader-font-inc").addEventListener("click", () => {
+      state.reader.fontSizePx = Math.min(26, state.reader.fontSizePx + 2);
+      renderReaderChapter();
+    });
+
+    document.querySelectorAll(".reader-theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const theme = btn.dataset.readerTheme;
+        const modal = $("reader-modal");
+        modal.classList.remove("reader-theme-dark", "reader-theme-sepia", "reader-theme-light");
+        modal.classList.add(`reader-theme-${theme}`);
+      });
+    });
+
+    // --- EXPORTS ---
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function safeFilename(title) {
+      return (title || "manuscript").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    $("export-md-btn").addEventListener("click", () => {
+      const { book, chapters } = state.reader;
+      if (!book) return;
+      let md = `# ${book.title}\n\n*Genre: ${book.genre}*\n\n---\n\n`;
+      for (const ch of chapters) {
+        md += `## Chapter ${ch.chapterNumber}: ${ch.title}\n\n${ch.finalContent || ch.rawDraft || ""}\n\n---\n\n`;
+      }
+      downloadFile(`${safeFilename(book.title)}.md`, md, "text/markdown;charset=utf-8");
+      showToast("Exported Markdown (.md)", "success");
+    });
+
+    $("export-txt-btn").addEventListener("click", () => {
+      const { book, chapters } = state.reader;
+      if (!book) return;
+      let txt = `${book.title.toUpperCase()}\nGenre: ${book.genre}\n${"=".repeat(50)}\n\n`;
+      for (const ch of chapters) {
+        txt += `CHAPTER ${ch.chapterNumber}: ${ch.title}\n${"-".repeat(40)}\n\n${ch.finalContent || ch.rawDraft || ""}\n\n\n`;
+      }
+      downloadFile(`${safeFilename(book.title)}.txt`, txt, "text/plain;charset=utf-8");
+      showToast("Exported Plain Text (.txt)", "success");
+    });
+
+    $("export-html-btn").addEventListener("click", () => {
+      const { book, chapters } = state.reader;
+      if (!book) return;
+      const bodyChapters = chapters.map((ch) => {
+        const paras = (ch.finalContent || ch.rawDraft || "")
+          .split(/\n{2,}/)
+          .map((p) => `<p>${escapeHtml(p.trim()).replace(/\n/g, "<br/>")}</p>`)
+          .join("\n");
+        return `<section class="chapter"><h2>Chapter ${ch.chapterNumber}: ${escapeHtml(ch.title)}</h2>${paras}</section>`;
+      }).join("\n");
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(book.title)}</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 720px; margin: 40px auto; padding: 0 24px; line-height: 1.8; color: #18181b; }
+    h1 { text-align: center; font-size: 2.2rem; margin-bottom: 0.25rem; }
+    .meta { text-align: center; color: #666; font-style: italic; margin-bottom: 3rem; }
+    .chapter { page-break-before: always; margin-bottom: 3rem; }
+    .chapter:first-of-type { page-break-before: auto; }
+    h2 { font-size: 1.5rem; margin-bottom: 1.25rem; }
+    p { text-indent: 1.5em; margin-bottom: 1em; }
+    @media print { body { margin: 0; max-width: none; } }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(book.title)}</h1>
+  <div class="meta">${escapeHtml(book.genre)} • Generated with AgentPress Studio</div>
+  ${bodyChapters}
+</body>
+</html>`;
+      downloadFile(`${safeFilename(book.title)}.html`, htmlDoc, "text/html;charset=utf-8");
+      showToast("Exported Printable HTML (.html)", "success");
+    });
+  </script>
+</body>
+</html>
