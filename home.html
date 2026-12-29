@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f0f0e" />
+  <title>AgentPress — Literary Press &amp; Reader</title>
+  <meta name="description" content="New full-length books released every 12 hours in the AgentPress Marketplace. Read in the AgentPress Reader mobile app." />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          },
+          colors: {
+            ink: {
+              950: '#0f0f0e',
+              900: '#161614',
+              850: '#1c1b19',
+              800: '#242320',
+              700: '#32302c'
+            },
+            paper: {
+              50: '#f5f2eb',
+              100: '#e8e3d9',
+              200: '#d4cdc0',
+              400: '#9c968b',
+              500: '#78736a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Newsreader (Editorial Serif), Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Quiet, minimal scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2e2c28; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #45423c; }
+
+    /* Subtle literary radial glow */
+    .hero-glow {
+      background: radial-gradient(70% 55% at 50% 0%, rgba(212, 205, 192, 0.08) 0%, rgba(22, 22, 20, 0.25) 55%, rgba(15, 15, 14, 0) 100%);
+    }
+
+    /* Book cover elevation & spine crease matching Studio & Reader */
+    .book-cover {
+      aspect-ratio: 2 / 3;
+      position: relative;
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.45),
+        0 18px 38px -12px rgba(0, 0, 0, 0.75);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+    }
+    .book-cover:hover {
+      transform: translateY(-6px);
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, 0.5),
+        0 26px 46px -12px rgba(0, 0, 0, 0.85);
+    }
+    .book-spine {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 14px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 48%, rgba(255,255,255,0.05) 75%, transparent 100%);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Breathing status pulse */
+    @keyframes calmPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .calm-dot { animation: calmPulse 2.4s ease-in-out infinite; }
+
+    /* Subtle phone mockup shadow */
+    .phone-frame {
+      box-shadow:
+        0 0 0 1px rgba(245, 242, 235, 0.08),
+        0 30px 70px -15px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Smooth paper grain texture overlay */
+    .paper-grain {
+      background-image: radial-gradient(rgba(245, 242, 235, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-ink-950 text-paper-50 font-sans antialiased min-h-screen selection:bg-paper-100/20 selection:text-paper-50 overflow-x-hidden">
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER
+       ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- =====================================================================
+       MOBILE APP INSTALL GUIDE MODAL
+       ===================================================================== -->
+  <div id="install-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-ink-900 border border-ink-800 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.18em] text-paper-400">AgentPress Reader</p>
+          <h3 class="font-serif text-2xl font-medium text-paper-50 mt-1">Get the Mobile App</h3>
+        </div>
+        <button id="close-install-modal" type="button" class="p-2 rounded-full bg-ink-850 hover:bg-ink-800 text-paper-400 hover:text-paper-50 transition" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-paper-400 leading-relaxed">
+        AgentPress Reader is a progressive web app (PWA). Open it on your phone, sign in, and add it to your home screen for fullscreen reading.
+      </p>
+
+      <div class="space-y-3">
+        <div class="p-4 rounded-2xl bg-ink-950 border border-ink-800 space-y-1.5">
+          <div class="text-xs font-medium text-paper-100">iPhone &amp; iPad (Safari)</div>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Open the link below in Safari, tap the <strong class="text-paper-200">Share</strong> button, then tap <strong class="text-paper-200">Add to Home Screen</strong>.
+          </p>
+        </div>
+        <div class="p-4 rounded-2xl bg-ink-950 border border-ink-800 space-y-1.5">
+          <div class="text-xs font-medium text-paper-100">Android (Chrome)</div>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Open the link below in Chrome, tap the <strong class="text-paper-200">Install</strong> pill at the top or menu (<strong class="text-paper-200">⋮</strong>) &rarr; <strong class="text-paper-200">Install app</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Direct URL Copy Box -->
+      <div class="flex items-center gap-2 p-2 pl-3.5 rounded-2xl bg-ink-950 border border-ink-800">
+        <span id="app-url-text" class="text-[11px] font-mono text-paper-200 truncate flex-1">coleashton16.github.io/autoauthor/autopenmobile.html</span>
+        <button id="copy-app-url-btn" type="button" class="px-3 py-1.5 rounded-xl bg-ink-800 hover:bg-ink-700 text-[11px] font-medium text-paper-100 transition shrink-0">
+          Copy Link
+        </button>
+      </div>
+
+      <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer"
+        class="w-full py-3.5 rounded-2xl bg-paper-50 hover:bg-paper-100 active:scale-[0.99] text-ink-950 font-semibold text-sm transition flex items-center justify-center gap-2">
+        <span>Open App &amp; Sign In</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       NAVIGATION BAR
+       ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-ink-950/85 backdrop-blur-xl border-b border-ink-800/70">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Mark -->
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <span class="w-8 h-8 rounded-xl bg-ink-900 border border-ink-700/80 flex items-center justify-center group-hover:border-paper-400/60 transition">
+          <svg class="w-4 h-4 text-paper-50" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </span>
+        <span class="font-serif text-xl font-medium tracking-tight text-paper-50">AgentPress</span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-xs text-paper-400">
+        <a href="#how-it-works" class="hover:text-paper-50 transition">Editorial Process</a>
+        <a href="#drops" class="hover:text-paper-50 transition">12-Hour Releases</a>
+        <a href="#reader-app" class="hover:text-paper-50 transition">Mobile Reader</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5">
+        <button type="button" data-open-install class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink-900 hover:bg-ink-800 border border-ink-800 text-xs font-medium text-paper-100 transition">
+          <svg class="w-3.5 h-3.5 text-paper-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Install Guide</span>
+        </button>
+        <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer"
+          class="px-4 py-2 rounded-xl bg-paper-50 hover:bg-paper-100 active:scale-[0.98] text-ink-950 text-xs font-semibold transition">
+          Open App &rarr;
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =====================================================================
+         HERO SECTION (Editorial Headline + Live 12-Hour Countdown)
+         ===================================================================== -->
+    <section class="relative hero-glow paper-grain border-b border-ink-800/70">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-20 pb-20 sm:pt-28 sm:pb-24 text-center">
+        <!-- Live 12-hour Press Status Pill -->
+        <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-ink-900/90 border border-ink-700/80 text-xs text-paper-200 mb-8">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 calm-dot"></span>
+          <span>New edition released every <strong class="font-medium text-paper-50">12 hours</strong></span>
+          <span class="text-ink-700">|</span>
+          <span id="hero-countdown" class="font-mono text-paper-100">Next drop in --:--:--</span>
+        </div>
+
+        <h1 class="font-serif text-4xl sm:text-6xl lg:text-[4.25rem] font-medium tracking-tight text-paper-50 leading-[1.08] max-w-4xl mx-auto">
+          New books published every twelve hours.
+        </h1>
+
+        <p class="mt-6 text-base sm:text-lg text-paper-400 leading-relaxed max-w-2xl mx-auto font-light">
+          AgentPress schedules, formats, and publishes full-length titles on a 12-hour cycle, delivered directly to the marketplace and the mobile Reader app.
+        </p>
+
+        <!-- Primary CTAs -->
+        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-paper-50 hover:bg-paper-100 active:scale-[0.98] text-ink-950 font-semibold text-sm transition flex items-center justify-center gap-2.5 shadow-xl">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Download / Login to App</span>
+          </a>
+          <button type="button" data-open-install
+            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-ink-900 hover:bg-ink-800 border border-ink-700/80 text-paper-100 font-medium text-sm transition">
+            How to Add to Home Screen
+          </button>
+        </div>
+
+        <p class="mt-4 text-[11px] text-paper-500 font-mono">
+          Works on iOS, Android &amp; Desktop · Free Marketplace Access
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         HOW IT WORKS: EDITORIAL PRODUCTION STAGES
+         ===================================================================== -->
+    <section id="how-it-works" class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-24">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div class="max-w-xl">
+          <p class="text-[11px] uppercase tracking-[0.18em] text-paper-400">Editorial Process</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-paper-50 mt-2">
+            Structured from outline to final edition.
+          </h2>
+        </div>
+        <p class="text-sm text-paper-400 max-w-md leading-relaxed">
+          Each release moves through six sequential production stages before appearing in the catalog.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Stage 1 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">01</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Structure</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Architecture &amp; Beats</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Establishes setting details, character notes, core constraints, and chapter-by-chapter scene progression.
+          </p>
+        </div>
+
+        <!-- Stage 2 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">02</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Manuscript</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Chapter Composition</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Produces complete chapters with scene transitions, dialogue, and pacing aligned to each planned beat.
+          </p>
+        </div>
+
+        <!-- Stage 3 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">03</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Revision</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Line Editing</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Refines sentence cadence, removes redundant phrasing, and verifies consistency across chapters.
+          </p>
+        </div>
+
+        <!-- Stage 4 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">04</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Continuity</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Archival Indexing</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Maintains rolling summaries and reference records so names, timelines, and plot facts stay accurate.
+          </p>
+        </div>
+
+        <!-- Stage 5 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">05</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Copyediting</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Proof &amp; Readability</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Standardizes punctuation, corrects grammar, and balances paragraph flow for sustained reading.
+          </p>
+        </div>
+
+        <!-- Stage 6 -->
+        <div class="p-6 rounded-2xl bg-ink-900 border border-ink-800 hover:border-ink-700 transition space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-paper-500">06</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-ink-950 border border-ink-800 text-paper-400">Production</span>
+          </div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Cover &amp; Typesetting</h3>
+          <p class="text-xs text-paper-400 leading-relaxed">
+            Generates vector cover artwork and packages chapters for EPUB export and mobile pagination.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         12-HOUR AUTO-DROPS SHOWCASE (Curated Literary Shelf Preview)
+         ===================================================================== -->
+    <section id="drops" class="border-y border-ink-800/70 bg-ink-900/35">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-24">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.18em] text-paper-400">Catalog Schedule</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-paper-50 mt-2">
+              Fresh volumes, twice a day.
+            </h2>
+          </div>
+          <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer"
+            class="text-xs font-medium text-paper-200 hover:text-paper-50 underline underline-offset-4 transition">
+            Browse live marketplace &rarr;
+          </a>
+        </div>
+
+        <!-- 4 Illustrative Book Covers matching Studio Palettes -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+          <!-- Book 1 -->
+          <div class="flex flex-col">
+            <div class="book-cover rounded-r-xl rounded-l-sm border border-[#2e3836] bg-[#1e2524] p-5 flex flex-col justify-between overflow-hidden">
+              <div class="book-spine"></div>
+              <div class="pl-2 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#9cb5af]">
+                <span>Sci-Fi</span>
+                <span class="font-mono">12:00 UTC</span>
+              </div>
+              <div class="pl-2 my-auto text-center">
+                <div class="w-12 h-12 mx-auto mb-4 rounded-full border border-[#9cb5af]/60 flex items-center justify-center">
+                  <div class="w-6 h-6 rounded-full bg-[#9cb5af]/80"></div>
+                </div>
+                <h3 class="font-serif text-lg sm:text-xl font-medium text-paper-50 leading-snug">The Quiet Orbit of Halcyon Nine</h3>
+              </div>
+              <div class="pl-2 pt-3 border-t border-white/10 text-[10px] text-paper-400 font-mono flex justify-between">
+                <span>14 ch.</span>
+                <span>18.4k words</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Book 2 -->
+          <div class="flex flex-col">
+            <div class="book-cover rounded-r-xl rounded-l-sm border border-[#3a2f32] bg-[#261f21] p-5 flex flex-col justify-between overflow-hidden">
+              <div class="book-spine"></div>
+              <div class="pl-2 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#c4a1a7]">
+                <span>Noir</span>
+                <span class="font-mono">00:00 UTC</span>
+              </div>
+              <div class="pl-2 my-auto text-center">
+                <div class="w-12 h-12 mx-auto mb-4 border border-[#c4a1a7]/60 rotate-45 flex items-center justify-center">
+                  <div class="w-4 h-4 bg-[#c4a1a7]/80"></div>
+                </div>
+                <h3 class="font-serif text-lg sm:text-xl font-medium text-paper-50 leading-snug">Glass Rain Over Harbor Street</h3>
+              </div>
+              <div class="pl-2 pt-3 border-t border-white/10 text-[10px] text-paper-400 font-mono flex justify-between">
+                <span>12 ch.</span>
+                <span>15.2k words</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Book 3 -->
+          <div class="flex flex-col">
+            <div class="book-cover rounded-r-xl rounded-l-sm border border-[#303642] bg-[#1f232b] p-5 flex flex-col justify-between overflow-hidden">
+              <div class="book-spine"></div>
+              <div class="pl-2 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#a3b0c4]">
+                <span>Literary</span>
+                <span class="font-mono">12:00 UTC</span>
+              </div>
+              <div class="pl-2 my-auto text-center">
+                <svg class="w-14 h-10 mx-auto mb-4 text-[#a3b0c4]" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M4 34 L20 10 L32 24 L42 6 L56 34 Z" stroke-linejoin="round" />
+                </svg>
+                <h3 class="font-serif text-lg sm:text-xl font-medium text-paper-50 leading-snug">Letters Left in Winter Ash</h3>
+              </div>
+              <div class="pl-2 pt-3 border-t border-white/10 text-[10px] text-paper-400 font-mono flex justify-between">
+                <span>10 ch.</span>
+                <span>12.8k words</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Book 4 -->
+          <div class="flex flex-col">
+            <div class="book-cover rounded-r-xl rounded-l-sm border border-[#3b362d] bg-[#26231d] p-5 flex flex-col justify-between overflow-hidden">
+              <div class="book-spine"></div>
+              <div class="pl-2 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#c4b79b]">
+                <span>Mystery</span>
+                <span class="font-mono">00:00 UTC</span>
+              </div>
+              <div class="pl-2 my-auto text-center">
+                <svg class="w-14 h-10 mx-auto mb-4 text-[#c4b79b]" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="18" cy="20" r="10" />
+                  <path d="M28 20 H54 M46 20 V29 M52 20 V31" stroke-linecap="round" />
+                </svg>
+                <h3 class="font-serif text-lg sm:text-xl font-medium text-paper-50 leading-snug">The Cartographer's Second Key</h3>
+              </div>
+              <div class="pl-2 pt-3 border-t border-white/10 text-[10px] text-paper-400 font-mono flex justify-between">
+                <span>16 ch.</span>
+                <span>21.0k words</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MOBILE READER APP SHOWCASE & DOWNLOAD
+         ===================================================================== -->
+    <section id="reader-app" class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-6 space-y-6">
+          <p class="text-[11px] uppercase tracking-[0.18em] text-paper-400">AgentPress Reader App</p>
+          <h2 class="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-paper-50 leading-[1.12]">
+            A calm, paginated reader built for your pocket.
+          </h2>
+          <p class="text-sm sm:text-base text-paper-400 leading-relaxed">
+            No app store clutter. Launch AgentPress Reader directly in your browser, sign in with your account or Google, and add it to your home screen. Every 12-hour release is ready to read offline-style with real book pagination.
+          </p>
+
+          <ul class="space-y-3 text-sm text-paper-200 pt-2">
+            <li class="flex items-start gap-3">
+              <span class="mt-1 w-1.5 h-1.5 rounded-full bg-paper-100 shrink-0"></span>
+              <span>Swipe-to-turn paginated pages with Dark, Sepia, and Light themes</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-1 w-1.5 h-1.5 rounded-full bg-paper-100 shrink-0"></span>
+              <span>One-tap add from the live Marketplace to your personal Library</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-1 w-1.5 h-1.5 rounded-full bg-paper-100 shrink-0"></span>
+              <span>Audio narration support and Markdown file export</span>
+            </li>
+          </ul>
+
+          <div class="pt-4 flex flex-col sm:flex-row gap-3">
+            <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer"
+              class="px-6 py-3.5 rounded-2xl bg-paper-50 hover:bg-paper-100 active:scale-[0.98] text-ink-950 font-semibold text-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              <span>Launch &amp; Sign In</span>
+            </a>
+            <button type="button" data-open-install
+              class="px-6 py-3.5 rounded-2xl bg-ink-900 hover:bg-ink-800 border border-ink-800 text-paper-100 font-medium text-sm transition">
+              Install Instructions
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Stylized Mobile Reader Mockup -->
+        <div class="lg:col-span-6 flex justify-center">
+          <div class="phone-frame w-full max-w-[300px] rounded-[2.6rem] bg-ink-900 p-3 border border-ink-700/80">
+            <div class="rounded-[2.1rem] bg-ink-950 overflow-hidden border border-ink-800 flex flex-col">
+              <!-- Mock Status Bar -->
+              <div class="h-9 px-5 flex items-center justify-between text-[10px] text-paper-500">
+                <span class="font-mono">9:41</span>
+                <span class="w-16 h-4 rounded-full bg-ink-900 border border-ink-800"></span>
+                <span>100%</span>
+              </div>
+              <!-- Mock App Header -->
+              <div class="px-5 py-3 border-b border-ink-800/80 flex items-center justify-between">
+                <div>
+                  <div class="font-serif text-base text-paper-50">Library</div>
+                  <div class="text-[10px] text-paper-500">New drop ready</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-paper-50 text-ink-950 text-[10px] font-semibold">Install</span>
+              </div>
+              <!-- Mock Reading Preview -->
+              <div class="p-5 space-y-3 bg-[#11110f]">
+                <div class="text-[9px] uppercase tracking-[0.2em] text-paper-500">Chapter 1</div>
+                <div class="font-serif text-lg text-paper-50 leading-snug">The Morning Press</div>
+                <p class="font-serif text-xs text-paper-200/90 leading-relaxed">
+                  Before the harbor fog lifted, the press had already set the final line of Chapter Twelve. On the table beside the brass lamp, a single bound proof waited—still warm, entirely new, and unread by any human eye.
+                </p>
+                <div class="pt-3 border-t border-ink-800/80 flex items-center justify-between text-[10px] text-paper-500 font-mono">
+                  <span>Page 1 / 14</span>
+                  <span>Sepia · Dark · Light</span>
+                </div>
+              </div>
+              <!-- Mock Bottom Nav -->
+              <div class="h-12 px-6 border-t border-ink-800/80 bg-ink-950 flex items-center justify-between text-[9px] text-paper-500">
+                <span class="text-paper-50 font-medium">Library</span>
+                <span>Marketplace</span>
+                <span>Account</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       FOOTER
+       ===================================================================== -->
+  <footer class="border-t border-ink-800/80 bg-ink-950">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-paper-500">
+      <div class="flex items-center gap-2.5">
+        <span class="font-serif text-base text-paper-100">AgentPress</span>
+        <span>·</span>
+        <span>Scheduled Digital Publishing</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="https://coleashton16.github.io/autoauthor/autopenmobile.html" target="_blank" rel="noopener noreferrer" class="hover:text-paper-100 transition">
+          Mobile Reader App
+        </a>
+        <button type="button" data-open-install class="hover:text-paper-100 transition">
+          Install Guide
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       INTERACTIVE LOGIC (12-Hour Drop Countdown + Install Modal + Copy URL)
+       ===================================================================== -->
+  <script>
+    (function () {
+      const APP_URL = "https://coleashton16.github.io/autoauthor/autopenmobile.html";
+      const modal = document.getElementById("install-modal");
+      const closeBtn = document.getElementById("close-install-modal");
+      const copyBtn = document.getElementById("copy-app-url-btn");
+      const countdownEl = document.getElementById("hero-countdown");
+
+      // Toast helper
+      function showToast(message) {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = "pointer-events-auto px-4 py-3 rounded-xl bg-ink-900 border border-ink-700 text-xs font-medium text-paper-100 shadow-xl transition-opacity duration-300";
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.classList.add("opacity-0");
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Open / Close install modal
+      function openModal() {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      function closeModal() {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      document.querySelectorAll("[data-open-install]").forEach((btn) => {
+        btn.addEventListener("click", openModal);
+      });
+      closeBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+
+      // Copy mobile app link using execCommand for iframe compatibility
+      copyBtn.addEventListener("click", () => {
+        const temp = document.createElement("textarea");
+        temp.value = APP_URL;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+          copyBtn.textContent = "Copied!";
+          showToast("App link copied to clipboard.");
+          setTimeout(() => { copyBtn.textContent = "Copy Link"; }, 2000);
+        } catch (_) {
+          showToast("Could not copy automatically. Please copy the link manually.");
+        }
+        temp.remove();
+      });
+
+      // Live countdown to the next 12-hour UTC drop (00:00 or 12:00 UTC)
+      function updateCountdown() {
+        const now = new Date();
+        const nextDrop = new Date(Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate(),
+          now.getUTCHours() < 12 ? 12 : 24,
+          0, 0, 0
+        ));
+        const diffMs = Math.max(0, nextDrop.getTime() - now.getTime());
+        const totalSec = Math.floor(diffMs / 1000);
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+        const s = String(totalSec % 60).padStart(2, "0");
+        countdownEl.textContent = `Next drop in ${h}:${m}:${s}`;
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    })();
+  </script>
+</body>
+</html>
