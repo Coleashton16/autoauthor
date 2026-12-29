@@ -708,6 +708,51 @@
           <p class="text-[11px] text-paper-500">Enter any OpenRouter TTS model slug and voice your key can access. Suggestions are optional; custom values are saved as typed. Custom voices you add are saved to users/{uid}/settings/config and appear in the voice suggestions. Uses your existing OpenRouter API key. No audio is saved to Firestore.</p>
         </div>
 
+        <!-- Billing / Audiobook Cost Tracking -->
+        <div id="billing-section" class="p-4 rounded-xl bg-ink-950 border border-ink-800 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs font-medium text-paper-100">Billing <span class="text-paper-500 font-normal">· Audiobook Cost Tracking</span></div>
+            <span id="billing-pricing-label" class="text-[11px] font-mono text-paper-400">$0.23 in / $1.87 out per 1M</span>
+          </div>
+          <div id="billing-alert" class="hidden p-3 rounded-xl bg-rose-950/50 border border-rose-900/60 text-xs text-rose-200"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Total Cost</div>
+              <div id="billing-total-cost" class="font-mono text-paper-50 text-sm mt-1">$0.0000</div>
+            </div>
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Input Chars</div>
+              <div id="billing-input-chars" class="font-mono text-paper-50 text-sm mt-1">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Output Chars</div>
+              <div id="billing-output-chars" class="font-mono text-paper-50 text-sm mt-1">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Generations</div>
+              <div id="billing-requests" class="font-mono text-paper-50 text-sm mt-1">0</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Last Generation</div>
+              <div id="billing-last-cost" class="font-mono text-paper-100 text-sm mt-1">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Last Model / Voice</div>
+              <div id="billing-last-model" class="font-mono text-paper-100 text-xs mt-1 truncate">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-ink-900 border border-ink-800">
+              <div class="text-[11px] text-paper-500">Last Generated</div>
+              <div id="billing-last-at" class="text-paper-100 text-xs mt-1">—</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <p class="text-[11px] text-paper-500">Alert threshold: <span id="billing-threshold" class="font-mono text-paper-200">$5.00</span> · Cost = (input chars / 1M × $0.23) + (output chars / 1M × $1.87). Stored in users/{uid}/settings/config.</p>
+            <button id="billing-reset-btn" type="button" class="px-3 py-1.5 rounded-lg bg-ink-800 hover:bg-ink-700 border border-ink-700 text-xs font-medium text-paper-100 transition">Reset Billing</button>
+          </div>
+        </div>
+
         <div class="flex justify-end pt-2">
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-paper-50 hover:bg-paper-100 text-ink-950 text-xs font-medium transition">
             Save Settings
@@ -913,7 +958,19 @@
       ttsModel: "openai/gpt-4o-mini-tts",
       ttsVoice: "alloy",
       ttsReadingStyle: "",
-      customTtsVoices: []
+      customTtsVoices: [],
+      billing: {
+        totalCostUsd: 0,
+        totalInputChars: 0,
+        totalOutputChars: 0,
+        totalRequests: 0,
+        lastCostUsd: 0,
+        lastModel: "",
+        lastVoice: "",
+        lastGeneratedAt: null,
+        alertThresholdUsd: 5,
+        alertAcknowledged: false
+      }
     };
 
     // -----------------------------------------------------------------------
@@ -941,6 +998,7 @@
         theme: "dark",
         showingBible: false
       },
+      billing: structuredClone(DEFAULT_SETTINGS.billing),
       audiobook: {
         active: false,
         playing: false,
@@ -1223,6 +1281,7 @@
             ttsVoice: typeof data.ttsVoice === "string" && data.ttsVoice.trim() ? data.ttsVoice.trim() : DEFAULT_SETTINGS.ttsVoice,
             ttsReadingStyle: typeof data.ttsReadingStyle === "string" ? data.ttsReadingStyle.trim().slice(0, 200) : "",
             customTtsVoices: Array.isArray(data.customTtsVoices) ? [...new Set(data.customTtsVoices.map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50) : [],
+            billing: normalizeBilling(data.billing),
             agents: {
               architect: { ...DEFAULT_SETTINGS.agents.architect, ...(data.agents?.architect || {}) },
               writer: { ...DEFAULT_SETTINGS.agents.writer, ...(data.agents?.writer || {}) },
@@ -1264,6 +1323,9 @@
       if (ttsReadingStyleInput) ttsReadingStyleInput.value = s.ttsReadingStyle || "";
       updateTtsVoiceSuggestions(s.ttsModel || DEFAULT_SETTINGS.ttsModel);
       renderCustomTtsVoices();
+      if (!state.settings.billing) state.settings.billing = normalizeBilling(s.billing);
+      state.billing = state.settings.billing;
+      renderBillingSection();
 
       const hasKey = Boolean(s.openRouterApiKey && s.openRouterApiKey.trim().length > 8);
       const pill = $("api-key-status-pill");
@@ -1284,15 +1346,19 @@
       if (e) e.preventDefault();
       if (!state.user) return;
 
+      const savedTtsVoice = $("setting-tts-voice")?.value?.trim() || DEFAULT_SETTINGS.ttsVoice;
+      const savedCustomVoices = Array.isArray(state.settings.customTtsVoices) ? [...new Set(state.settings.customTtsVoices.map((v) => String(v || "").trim()).filter(Boolean))] : [];
+      if (savedTtsVoice && !TTS_VOICES.includes(savedTtsVoice) && !QWEN_TTS_VOICES.includes(savedTtsVoice) && !savedCustomVoices.includes(savedTtsVoice) && savedCustomVoices.length < 50) savedCustomVoices.push(savedTtsVoice);
       const updated = {
         openRouterApiKey: $("setting-api-key").value.trim(),
         enableCoverDesigner: Boolean($("toggle-cover-designer")?.checked),
         enableHumanizer: Boolean($("toggle-humanizer")?.checked),
         enableAudiobook: Boolean($("toggle-audiobook")?.checked),
         ttsModel: $("setting-tts-model")?.value?.trim() || DEFAULT_SETTINGS.ttsModel,
-        ttsVoice: $("setting-tts-voice")?.value?.trim() || DEFAULT_SETTINGS.ttsVoice,
+        ttsVoice: savedTtsVoice,
         ttsReadingStyle: $("setting-tts-reading-style")?.value?.trim().slice(0, 200) || "",
-        customTtsVoices: Array.isArray(state.settings.customTtsVoices) ? [...new Set(state.settings.customTtsVoices.map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50) : [],
+        customTtsVoices: savedCustomVoices.slice(0, 50),
+        billing: normalizeBilling(state.settings.billing || state.billing || DEFAULT_SETTINGS.billing),
         agents: {
           architect: {
             name: $("agent-architect-name").value.trim() || DEFAULT_SETTINGS.agents.architect.name,
@@ -3245,6 +3311,93 @@ Choose motifKind that fits the premise and world bible. Choose muted literary co
     });
 
     // --- AUDIOBOOK / TEXT-TO-SPEECH (OpenAI + Qwen via OpenRouter, lazy chunk-by-chunk) ---
+    const AUDIOBOOK_PRICING = { inputPerMillionUsd: 0.23, outputPerMillionUsd: 1.87, alertThresholdUsd: 5 };
+    function normalizeBilling(raw) {
+      const d = DEFAULT_SETTINGS.billing;
+      const b = raw && typeof raw === "object" ? raw : {};
+      const num = (v, fallback) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : fallback; };
+      return {
+        totalCostUsd: num(b.totalCostUsd, d.totalCostUsd),
+        totalInputChars: Math.round(num(b.totalInputChars, d.totalInputChars)),
+        totalOutputChars: Math.round(num(b.totalOutputChars, d.totalOutputChars)),
+        totalRequests: Math.round(num(b.totalRequests, d.totalRequests)),
+        lastCostUsd: num(b.lastCostUsd, d.lastCostUsd),
+        lastModel: typeof b.lastModel === "string" ? b.lastModel : "",
+        lastVoice: typeof b.lastVoice === "string" ? b.lastVoice : "",
+        lastGeneratedAt: typeof b.lastGeneratedAt === "number" ? b.lastGeneratedAt : null,
+        alertThresholdUsd: num(b.alertThresholdUsd, AUDIOBOOK_PRICING.alertThresholdUsd) || AUDIOBOOK_PRICING.alertThresholdUsd,
+        alertAcknowledged: Boolean(b.alertAcknowledged)
+      };
+    }
+    function estimateAudiobookCost(inputText, blob) {
+      const inputChars = String(inputText || "").length;
+      let outputChars = inputChars;
+      if (blob && typeof blob.size === "number" && blob.size > 0) {
+        const approxSeconds = blob.size / 16000;
+        const estimated = Math.round(approxSeconds * 13);
+        if (estimated > 0) outputChars = estimated;
+      }
+      const inputCost = (inputChars / 1000000) * AUDIOBOOK_PRICING.inputPerMillionUsd;
+      const outputCost = (outputChars / 1000000) * AUDIOBOOK_PRICING.outputPerMillionUsd;
+      return { inputChars, outputChars, costUsd: inputCost + outputCost };
+    }
+    function renderBillingSection() {
+      const billing = normalizeBilling(state.settings?.billing || state.billing || DEFAULT_SETTINGS.billing);
+      const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+      setText("billing-total-cost", `$${billing.totalCostUsd.toFixed(4)}`);
+      setText("billing-input-chars", billing.totalInputChars.toLocaleString());
+      setText("billing-output-chars", billing.totalOutputChars.toLocaleString());
+      setText("billing-requests", String(billing.totalRequests));
+      setText("billing-last-cost", billing.lastCostUsd ? `$${billing.lastCostUsd.toFixed(4)}` : "—");
+      setText("billing-last-model", billing.lastModel ? `${billing.lastVoice || ""} · ${billing.lastModel}` : "—");
+      setText("billing-last-at", billing.lastGeneratedAt ? new Date(billing.lastGeneratedAt).toLocaleString() : "—");
+      setText("billing-threshold", `$${(billing.alertThresholdUsd || 5).toFixed(2)}`);
+      setText("billing-pricing-label", `$${AUDIOBOOK_PRICING.inputPerMillionUsd.toFixed(2)} in / $${AUDIOBOOK_PRICING.outputPerMillionUsd.toFixed(2)} out per 1M`);
+      const alertEl = $("billing-alert");
+      if (alertEl) {
+        const over = billing.totalCostUsd >= (billing.alertThresholdUsd || 5);
+        alertEl.classList.toggle("hidden", !over);
+        if (over) alertEl.textContent = `Audiobook billing alert: $${billing.totalCostUsd.toFixed(4)} total — over the $${(billing.alertThresholdUsd || 5).toFixed(2)} threshold.`;
+      }
+      const resetBtn = $("billing-reset-btn");
+      if (resetBtn && !resetBtn.dataset.billingBound) {
+        resetBtn.dataset.billingBound = "1";
+        resetBtn.addEventListener("click", resetAudiobookBilling);
+      }
+    }
+    async function resetAudiobookBilling() {
+      const ok = await customConfirm("Reset Audiobook Billing?", "This clears the stored audiobook cost total. It does not refund provider charges.", "Reset");
+      if (!ok) return;
+      const cleared = normalizeBilling(null);
+      if (!state.settings) state.settings = structuredClone(DEFAULT_SETTINGS);
+      state.settings.billing = cleared;
+      state.billing = cleared;
+      renderBillingSection();
+      if (state.user) { try { await setDoc(settingsDocRef(), { billing: cleared, updatedAt: serverTimestamp() }, { merge: true }); } catch (err) { console.error(err); } }
+      showToast("Audiobook billing reset.", "success");
+    }
+    function recordAudiobookBilling({ model, voice, inputText, blob }) {
+      const est = estimateAudiobookCost(inputText, blob);
+      const prev = normalizeBilling(state.settings?.billing || state.billing || DEFAULT_SETTINGS.billing);
+      const next = { ...prev, totalCostUsd: prev.totalCostUsd + est.costUsd, totalInputChars: prev.totalInputChars + est.inputChars, totalOutputChars: prev.totalOutputChars + est.outputChars, totalRequests: prev.totalRequests + 1, lastCostUsd: est.costUsd, lastModel: model || "", lastVoice: voice || "", lastGeneratedAt: Date.now() };
+      if (!state.settings) state.settings = structuredClone(DEFAULT_SETTINGS);
+      state.settings.billing = next;
+      state.billing = next;
+      renderBillingSection();
+      const threshold = next.alertThresholdUsd || AUDIOBOOK_PRICING.alertThresholdUsd;
+      if (prev.totalCostUsd < threshold && next.totalCostUsd >= threshold) {
+        showToast(`Audiobook billing alert: total cost $${next.totalCostUsd.toFixed(4)} has reached the $${threshold.toFixed(2)} threshold.`, "error");
+        logConsole(`[BILLING] Audiobook total $${next.totalCostUsd.toFixed(4)} crossed $${threshold.toFixed(2)} threshold.`, "error");
+      } else if (next.totalCostUsd >= threshold) {
+        logConsole(`[BILLING] Audiobook generation $${est.costUsd.toFixed(4)} · Total $${next.totalCostUsd.toFixed(4)}`, "warn");
+      } else {
+        logConsole(`[BILLING] Audiobook generation $${est.costUsd.toFixed(4)} · Total $${next.totalCostUsd.toFixed(4)}`, "info");
+      }
+      if (state.user) {
+        setDoc(settingsDocRef(), { billing: next, updatedAt: serverTimestamp() }, { merge: true }).catch((err) => { console.error("Failed to persist billing:", err); });
+      }
+      return next;
+    }
     const TTS_URL = "https://openrouter.ai/api/v1/audio/speech";
     const TTS_VOICES = ["alloy", "echo", "fable", "onyx", "nova", "shimmer", "coral", "verse"];
     const QWEN_TTS_VOICES = ["longanhuan_v3.1", "Cherry", "Ethan", "Nofish", "Bella", "Jennifer", "Ryan", "Katerina", "Aiden", "Kieran", "Mia", "Mochi", "Bellona", "Vincent", "Bunny", "Neil", "Eldric", "Serena", "Uncle_Fu", "Dylan", "Eric", "Maya", "Tina", "Vivian", "Moon", "Maia", "Kai"];
@@ -3307,11 +3460,13 @@ Choose motifKind that fits the premise and world bible. Choose muted literary co
         useBtn.className = "hover:text-white transition";
         useBtn.textContent = voice;
         useBtn.title = "Use this voice";
-        useBtn.addEventListener("click", () => {
+        useBtn.addEventListener("click", async () => {
           const voiceInput = $("setting-tts-voice");
           if (voiceInput) voiceInput.value = voice;
+          if (state.settings) state.settings.ttsVoice = voice;
           updateTtsVoiceSuggestions($("setting-tts-model")?.value || state.settings?.ttsModel);
-          showToast(`Voice set to ${voice}. Click Save Settings to persist.`, "info");
+          await persistTtsVoiceSelection(voice, true);
+          showToast(`Voice "${voice}" saved and selected for reading.`, "success");
         });
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
@@ -3326,27 +3481,44 @@ Choose motifKind that fits the premise and world bible. Choose muted literary co
       updateTtsVoiceSuggestions($("setting-tts-model")?.value || state.settings?.ttsModel || DEFAULT_SETTINGS.ttsModel);
     }
 
-    function addCustomTtsVoice(raw) {
+    async function persistTtsVoiceSelection(voice, addToCustom = false) {
+      const v = String(voice || "").trim();
+      if (!v || !state.settings) return;
+      if (!Array.isArray(state.settings.customTtsVoices)) state.settings.customTtsVoices = [];
+      state.settings.ttsVoice = v;
+      if (addToCustom && !TTS_VOICES.includes(v) && !QWEN_TTS_VOICES.includes(v) && !state.settings.customTtsVoices.includes(v) && state.settings.customTtsVoices.length < 50) {
+        state.settings.customTtsVoices.push(v);
+      }
+      if (state.user) {
+        try { await setDoc(settingsDocRef(), { ttsVoice: v, customTtsVoices: state.settings.customTtsVoices, updatedAt: serverTimestamp() }, { merge: true }); } catch (err) { console.error("Failed to persist TTS voice:", err); }
+      }
+    }
+
+    async function addCustomTtsVoice(raw) {
       const voice = String(raw || "").trim();
       if (!voice) { showToast("Enter a voice ID to add.", "warn"); return; }
       if (!state.settings) state.settings = structuredClone(DEFAULT_SETTINGS);
       if (!Array.isArray(state.settings.customTtsVoices)) state.settings.customTtsVoices = [];
-      if (state.settings.customTtsVoices.includes(voice)) { showToast("That custom voice is already saved.", "info"); return; }
-      if (state.settings.customTtsVoices.length >= 50) { showToast("Custom voice list is full (50 max).", "warn"); return; }
-      state.settings.customTtsVoices.push(voice);
+      if (state.settings.customTtsVoices.length >= 50 && !state.settings.customTtsVoices.includes(voice)) { showToast("Custom voice list is full (50 max).", "warn"); return; }
+      if (!state.settings.customTtsVoices.includes(voice)) state.settings.customTtsVoices.push(voice);
       const input = $("custom-tts-voice-input");
       if (input) input.value = "";
       const voiceInput = $("setting-tts-voice");
       if (voiceInput) voiceInput.value = voice;
+      state.settings.ttsVoice = voice;
       renderCustomTtsVoices();
-      showToast(`Custom voice "${voice}" added. Click Save Settings to persist.`, "success");
+      await persistTtsVoiceSelection(voice, true);
+      showToast(`Custom voice "${voice}" saved and selected for reading.`, "success");
     }
 
-    function removeCustomTtsVoice(voice) {
+    async function removeCustomTtsVoice(voice) {
       if (!Array.isArray(state.settings?.customTtsVoices)) return;
       state.settings.customTtsVoices = state.settings.customTtsVoices.filter((v) => v !== voice);
       renderCustomTtsVoices();
-      showToast(`Custom voice "${voice}" removed. Click Save Settings to persist.`, "info");
+      if (state.user) {
+        try { await setDoc(settingsDocRef(), { customTtsVoices: state.settings.customTtsVoices, updatedAt: serverTimestamp() }, { merge: true }); } catch (err) { console.error("Failed to persist custom voices:", err); }
+      }
+      showToast(`Custom voice "${voice}" removed.`, "info");
     }
 
     function setTtsPreviewStatus(text) {
@@ -3469,6 +3641,7 @@ Choose motifKind that fits the premise and world bible. Choose muted literary co
         const txt = await blob.text().catch(() => "");
         throw new Error(`TTS returned JSON instead of audio: ${txt.slice(0, 200)}`);
       }
+      try { recordAudiobookBilling({ model: trimmedModel, voice: trimmedVoice, inputText: input, blob }); } catch (_) {}
       return blob;
     }
 
@@ -3700,6 +3873,17 @@ Choose motifKind that fits the premise and world bible. Choose muted literary co
         customVoiceInput.dataset.customVoiceBound = "1";
         customVoiceInput.addEventListener("keydown", (e) => {
           if (e.key === "Enter") { e.preventDefault(); addCustomTtsVoice(customVoiceInput.value); }
+        });
+      }
+      const ttsVoiceInput = $("setting-tts-voice");
+      if (ttsVoiceInput && !ttsVoiceInput.dataset.ttsVoiceBound) {
+        ttsVoiceInput.dataset.ttsVoiceBound = "1";
+        ttsVoiceInput.addEventListener("change", async () => {
+          const v = ttsVoiceInput.value.trim();
+          if (!v) return;
+          if (state.settings) state.settings.ttsVoice = v;
+          await persistTtsVoiceSelection(v, true);
+          renderCustomTtsVoices();
         });
       }
       const previewBtn = $("preview-tts-voice-btn");
