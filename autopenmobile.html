@@ -126,6 +126,19 @@
       transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
+
+    /* Spotify-style Audiobook Mode */
+    #audiobook-mode-cover { aspect-ratio: 1 / 1; }
+    #audiobook-mode-cover svg { width: 100%; height: 100%; display: block; }
+    @keyframes audiobookEq {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .audiobook-eq-bar { transform-origin: bottom; animation: audiobookEq 0.9s ease-in-out infinite; }
+    .audiobook-eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .audiobook-eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .audiobook-eq-bar:nth-child(4) { animation-delay: 0.45s; }
+    .audiobook-paused .audiobook-eq-bar { animation-play-state: paused; transform: scaleY(0.35); }
   </style>
 </head>
 <body class="bg-ink-950 text-paper-50 font-sans antialiased min-h-screen overflow-x-hidden select-none">
@@ -299,6 +312,9 @@
           <div id="install-pwa-ios-note" class="hidden p-3 rounded-2xl bg-ink-950 border border-ink-800 text-[11px] text-paper-400 leading-relaxed text-center">
             To install on iPhone/iPad: tap the <strong>Share</strong> button, then <strong>“Add to Home Screen”</strong>.
           </div>
+          <button id="open-voice-settings-btn" type="button" class="w-full py-3 rounded-2xl bg-ink-850 hover:bg-ink-800 text-xs font-medium text-paper-100 transition">
+            AI Voice &amp; Audiobook Settings
+          </button>
           <button id="refresh-library-btn" class="w-full py-3 rounded-2xl bg-ink-850 hover:bg-ink-800 text-xs font-medium text-paper-100 transition">
             Sync Bookshelf
           </button>
@@ -350,6 +366,13 @@
       </div>
 
       <form id="voice-settings-form" class="p-6 space-y-4 overflow-y-auto pb-safe">
+        <div>
+          <label for="secret-openrouter-api-key" class="block text-xs font-medium text-paper-200 mb-1.5">OpenRouter API Key</label>
+          <input id="secret-openrouter-api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-or-v1-…"
+            class="w-full px-4 py-3 rounded-2xl bg-ink-950 border border-ink-800 text-xs font-mono text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
+          <p class="text-[11px] text-paper-500 mt-1.5">Required for Listen / audiobook narration.</p>
+        </div>
+
         <div>
           <label for="secret-tts-model" class="block text-xs font-medium text-paper-200 mb-1.5">TTS Model</label>
           <input id="secret-tts-model" type="text" list="secret-tts-models" placeholder="openai/gpt-4o-mini-tts"
@@ -456,12 +479,67 @@
     </footer>
 
     <!-- Audiobook Bar -->
-    <div id="audiobook-player-bar" class="hidden shrink-0 px-4 py-3 border-t border-zinc-500/20 items-center justify-between gap-2 nav-safe">
-      <audio id="audiobook-audio" preload="none" class="hidden"></audio>
-      <span id="audiobook-chapter-label" class="text-[11px] truncate flex-1 opacity-80"></span>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="audiobook-play-pause-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium">Pause</button>
-        <button id="audiobook-stop-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium">Stop</button>
+    <div id="audiobook-player-bar" class="hidden shrink-0 px-3 py-2.5 border-t border-zinc-500/20 nav-safe">
+      <audio id="audiobook-audio" preload="auto" playsinline class="hidden"></audio>
+      <div class="flex items-center gap-1.5 w-full">
+        <span id="audiobook-chapter-label" class="text-[11px] truncate flex-1 opacity-80"></span>
+        <button id="audiobook-expand-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0" aria-label="Open audiobook mode">⤢</button>
+        <button id="audiobook-prev-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0" aria-label="Previous chapter">⏮</button>
+        <button id="audiobook-play-pause-btn" type="button" class="px-3 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0">Pause</button>
+        <button id="audiobook-next-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0" aria-label="Next chapter">⏭</button>
+        <button id="audiobook-speed-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0">1x</button>
+        <button id="audiobook-stop-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-zinc-500/25 text-[11px] font-medium shrink-0">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOTIFY-STYLE AUDIOBOOK MODE -->
+  <div id="audiobook-mode" class="fixed inset-0 z-[85] hidden flex-col bg-ink-950">
+    <div class="flex-1 flex flex-col max-w-md w-full mx-auto px-6 pt-4 pb-safe overflow-y-auto">
+      <div class="flex items-center justify-between shrink-0">
+        <button id="audiobook-mode-close-btn" type="button" class="p-2 rounded-full bg-ink-900 border border-ink-800 text-paper-200" aria-label="Back to reader">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+        </button>
+        <span class="text-[10px] uppercase tracking-[0.2em] text-paper-500">Now Playing</span>
+        <button id="audiobook-mode-stop-btn" type="button" class="px-3 py-2 rounded-full bg-ink-900 border border-ink-800 text-[11px] font-medium text-paper-200">Stop</button>
+      </div>
+      <div class="flex-1 flex flex-col items-center justify-center py-8 w-full">
+        <div id="audiobook-mode-cover" class="w-full max-w-[320px] rounded-2xl overflow-hidden bg-ink-900 border border-ink-800 shadow-2xl relative flex items-center justify-center"></div>
+        <div class="w-full max-w-[320px] mt-6 text-center">
+          <h2 id="audiobook-mode-title" class="font-serif text-2xl font-medium text-paper-50 leading-tight truncate">Book Title</h2>
+          <p id="audiobook-mode-author" class="text-xs text-paper-400 mt-1 truncate">Author</p>
+          <p id="audiobook-mode-chapter-label" class="text-sm text-paper-200 mt-3 truncate">Chapter 1</p>
+          <div id="audiobook-mode-eq" class="flex items-end justify-center gap-1 h-5 mt-3">
+            <span class="audiobook-eq-bar w-1 h-5 bg-paper-100 rounded-full"></span>
+            <span class="audiobook-eq-bar w-1 h-5 bg-paper-100 rounded-full"></span>
+            <span class="audiobook-eq-bar w-1 h-5 bg-paper-100 rounded-full"></span>
+            <span class="audiobook-eq-bar w-1 h-5 bg-paper-100 rounded-full"></span>
+          </div>
+        </div>
+      </div>
+      <div class="w-full max-w-[320px] mx-auto shrink-0 pb-2">
+        <div class="w-full h-1 bg-ink-800 rounded-full overflow-hidden">
+          <div id="audiobook-mode-progress-fill" class="h-full bg-paper-50 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-paper-500 mt-1.5">
+          <span id="audiobook-mode-progress-label">Part 1 / 1</span>
+          <span id="audiobook-mode-chapter-count">Chapter 1 / 1</span>
+        </div>
+        <div class="flex items-center justify-center gap-5 mt-5">
+          <button id="audiobook-mode-prev-btn" type="button" class="p-3 rounded-full bg-ink-900 border border-ink-800 text-paper-50" aria-label="Previous chapter">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+          </button>
+          <button id="audiobook-mode-play-pause-btn" type="button" class="w-16 h-16 rounded-full bg-paper-50 text-ink-950 flex items-center justify-center shadow-xl active:scale-95 transition" aria-label="Play or pause">
+            <span id="audiobook-mode-play-pause-icon" class="text-xl leading-none">▶</span>
+          </button>
+          <button id="audiobook-mode-next-btn" type="button" class="p-3 rounded-full bg-ink-900 border border-ink-800 text-paper-50" aria-label="Next chapter">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+          </button>
+        </div>
+        <div class="flex items-center justify-center gap-2 mt-5">
+          <button id="audiobook-mode-speed-btn" type="button" class="px-3 py-1.5 rounded-full bg-ink-900 border border-ink-800 text-[11px] font-medium text-paper-200">1x</button>
+          <button id="audiobook-mode-reader-btn" type="button" class="px-3 py-1.5 rounded-full bg-ink-900 border border-ink-800 text-[11px] font-medium text-paper-200">Back to Reader</button>
+        </div>
       </div>
     </div>
   </div>
@@ -542,7 +620,7 @@
         fontSizePx: 18,
         showingCover: false
       },
-      audiobook: { active: false, playing: false, currentUrl: null }
+      audiobook: { active: false, playing: false, currentUrl: null, chunks: [], chunkIndex: 0, chapterIndex: -1, fetching: false, rate: 1 }
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1012,6 +1090,7 @@
     let emailPressTimer = null;
     const emailTrigger = $("account-email-secret-trigger");
     const openVoiceSettings = () => {
+      $("secret-openrouter-api-key").value = state.apiKey || "";
       $("secret-tts-model").value = state.ttsModel || "openai/gpt-4o-mini-tts";
       $("secret-tts-voice").value = state.ttsVoice || "alloy";
       $("secret-tts-instructions").value = state.ttsReadingStyle || "";
@@ -1035,18 +1114,22 @@
       $("voice-settings-modal").classList.add("hidden");
       $("voice-settings-modal").classList.remove("flex");
     });
+    $("open-voice-settings-btn")?.addEventListener("click", openVoiceSettings);
 
     $("voice-settings-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const openRouterApiKey = $("secret-openrouter-api-key").value.trim();
       const ttsModel = $("secret-tts-model").value.trim() || "openai/gpt-4o-mini-tts";
       const ttsVoice = $("secret-tts-voice").value.trim() || "alloy";
       const ttsReadingStyle = $("secret-tts-instructions").value.trim();
+      state.apiKey = openRouterApiKey;
       state.ttsModel = ttsModel;
       state.ttsVoice = ttsVoice;
       state.ttsReadingStyle = ttsReadingStyle;
       if (state.user) {
         try {
           await setDoc(doc(db, "users", state.user.uid, "settings", "config"), {
+            openRouterApiKey,
             ttsModel,
             ttsVoice,
             ttsReadingStyle
@@ -1153,7 +1236,10 @@
       };
 
       $("reader-book-title").textContent = book.title;
-      $("listen-book-btn").classList.toggle("hidden", !(state.apiKey && book.status === "completed"));
+      $("listen-book-btn").classList.toggle("hidden", !chapters.length);
+      setListenBtnLabel("Listen");
+      hideAudiobookMode();
+      renderAudiobookModeCover();
       $("reader-options-panel").classList.add("hidden");
 
       const sel = $("reader-mobile-select");
@@ -1223,6 +1309,7 @@
     });
     $("reader-settings-btn")?.addEventListener("click", () => $("reader-options-panel")?.classList.toggle("hidden"));
     $("reader-mobile-select")?.addEventListener("change", (e) => {
+      stopAudiobook();
       state.reader.currentIndex = Number(e.target.value);
       $("reader-options-panel")?.classList.add("hidden");
       renderReaderChapter(0);
@@ -1258,59 +1345,241 @@
     });
 
     // --- AUDIOBOOK ---
+    function splitTextForTts(text, maxLen = 1200) {
+      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return [];
+      const sentences = clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [clean];
+      const chunks = [];
+      let cur = "";
+      for (const s of sentences) {
+        const piece = s.trim();
+        if (!piece) continue;
+        if (piece.length > maxLen) {
+          if (cur) { chunks.push(cur); cur = ""; }
+          for (let i = 0; i < piece.length; i += maxLen) chunks.push(piece.slice(i, i + maxLen));
+          continue;
+        }
+        if ((cur + " " + piece).trim().length > maxLen && cur) { chunks.push(cur); cur = piece; }
+        else cur = (cur ? cur + " " : "") + piece;
+      }
+      if (cur) chunks.push(cur);
+      return chunks;
+    }
+    function setListenBtnLabel(label) {
+      const btn = $("listen-book-btn");
+      if (btn) btn.textContent = label;
+    }
+    function updateAudiobookLabel() {
+      const ab = state.audiobook;
+      const ch = state.reader.chapters[ab.chapterIndex];
+      if (!ch) return;
+      const total = ab.chunks.length || 1;
+      const part = total > 1 ? ` (part ${ab.chunkIndex + 1}/${total})` : "";
+      $("audiobook-chapter-label").textContent = `Chapter ${ch.chapterNumber || ab.chapterIndex + 1}: ${ch.title}${part}`;
+      updateAudiobookMode();
+    }
+    function renderAudiobookModeCover() {
+      const cover = $("audiobook-mode-cover");
+      if (!cover) return;
+      const book = state.reader.book;
+      if (!book) return;
+      if (book.coverSvg) {
+        cover.innerHTML = book.coverSvg;
+      } else {
+        cover.innerHTML = `<div class="p-8 text-center"><div class="text-[10px] uppercase tracking-[0.2em] text-paper-400 mb-3">${escapeHtml(book.genre || "Fiction")}</div><h3 class="font-serif text-xl text-paper-50 leading-tight">${escapeHtml(book.title || "Untitled")}</h3></div>`;
+      }
+      if ($("audiobook-mode-title")) $("audiobook-mode-title").textContent = book.title || "Untitled";
+      if ($("audiobook-mode-author")) $("audiobook-mode-author").textContent = book.author ? `by ${book.author}` : (book.genre || "AgentPress");
+    }
+    function updateAudiobookMode() {
+      const ab = state.audiobook;
+      const ch = state.reader.chapters[ab.chapterIndex];
+      if (!ch) return;
+      const total = ab.chunks.length || 1;
+      const part = total > 1 ? ` (part ${ab.chunkIndex + 1}/${total})` : "";
+      const label = `Chapter ${ch.chapterNumber || ab.chapterIndex + 1}: ${ch.title}${part}`;
+      if ($("audiobook-mode-chapter-label")) $("audiobook-mode-chapter-label").textContent = label;
+      if ($("audiobook-mode-progress-label")) $("audiobook-mode-progress-label").textContent = `Part ${ab.chunkIndex + 1} / ${total}`;
+      if ($("audiobook-mode-chapter-count")) $("audiobook-mode-chapter-count").textContent = `Chapter ${ab.chapterIndex + 1} / ${state.reader.chapters.length || 1}`;
+      const pct = Math.min(100, Math.round(((ab.chunkIndex + (ab.playing ? 0.5 : 0)) / total) * 100));
+      if ($("audiobook-mode-progress-fill")) $("audiobook-mode-progress-fill").style.width = `${pct}%`;
+      syncAudiobookModePlayPause();
+    }
+    function syncAudiobookModePlayPause() {
+      const ab = state.audiobook;
+      const icon = $("audiobook-mode-play-pause-icon");
+      if (icon) icon.textContent = ab.playing ? "⏸" : "▶";
+      const eq = $("audiobook-mode-eq");
+      if (eq) eq.classList.toggle("audiobook-paused", !ab.playing);
+      const mode = $("audiobook-mode");
+      if (mode) mode.classList.toggle("audiobook-paused", !ab.playing);
+    }
+    function showAudiobookMode() {
+      renderAudiobookModeCover();
+      updateAudiobookMode();
+      const mode = $("audiobook-mode");
+      if (!mode) return;
+      mode.classList.remove("hidden");
+      mode.classList.add("flex");
+    }
+    function hideAudiobookMode() {
+      const mode = $("audiobook-mode");
+      if (!mode) return;
+      mode.classList.add("hidden");
+      mode.classList.remove("flex");
+    }
+    function setupAudiobookMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      const ch = state.reader.chapters[state.audiobook.chapterIndex];
+      const book = state.reader.book;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: ch ? `Chapter ${ch.chapterNumber || state.audiobook.chapterIndex + 1}: ${ch.title}` : "AgentPress Audiobook",
+          artist: book?.author || book?.title || "AgentPress",
+          album: book?.title || ""
+        });
+        navigator.mediaSession.setActionHandler("play", () => toggleAudiobookPlayPause());
+        navigator.mediaSession.setActionHandler("pause", () => toggleAudiobookPlayPause());
+        navigator.mediaSession.setActionHandler("previoustrack", () => playAudiobookChapter(state.audiobook.chapterIndex - 1));
+        navigator.mediaSession.setActionHandler("nexttrack", () => playAudiobookChapter(state.audiobook.chapterIndex + 1));
+      } catch (_) {}
+    }
     function stopAudiobook() {
       const ab = state.audiobook;
-      ab.active = false; ab.playing = false;
+      ab.active = false; ab.playing = false; ab.fetching = false;
+      ab.chunks = []; ab.chunkIndex = 0; ab.chapterIndex = -1;
       const audio = $("audiobook-audio");
-      if (audio) audio.pause();
+      if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
       if (ab.currentUrl) { URL.revokeObjectURL(ab.currentUrl); ab.currentUrl = null; }
       $("audiobook-player-bar")?.classList.add("hidden");
       $("audiobook-player-bar")?.classList.remove("flex");
+      hideAudiobookMode();
+      setListenBtnLabel("Listen");
+      if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; } catch (_) {} }
     }
-
-    $("listen-book-btn")?.addEventListener("click", async () => {
-      if (state.audiobook.active) {
-        const audio = $("audiobook-audio");
-        if (!audio) return;
-        if (state.audiobook.playing) { audio.pause(); state.audiobook.playing = false; $("audiobook-play-pause-btn").textContent = "Play"; }
-        else { audio.play(); state.audiobook.playing = true; $("audiobook-play-pause-btn").textContent = "Pause"; }
+    async function fetchTtsChunk(text) {
+      const ttsPayload = { model: state.ttsModel, voice: state.ttsVoice, input: text, response_format: "mp3" };
+      if (state.ttsReadingStyle && !/tts-1(-hd)?$/i.test(state.ttsModel)) {
+        ttsPayload.instructions = state.ttsReadingStyle;
+      }
+      const res = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.apiKey}` },
+        body: JSON.stringify(ttsPayload)
+      });
+      if (!res.ok) throw new Error("Audio unavailable.");
+      return await res.blob();
+    }
+    async function playNextAudiobookChunk() {
+      const ab = state.audiobook;
+      if (!ab.active) return;
+      if (ab.chunkIndex >= ab.chunks.length) {
+        if (ab.chapterIndex < state.reader.chapters.length - 1) { playAudiobookChapter(ab.chapterIndex + 1); return; }
+        stopAudiobook();
+        showToast("Finished audiobook.");
         return;
       }
-      const ch = state.reader.chapters[state.reader.currentIndex];
-      if (!ch) return;
-      const text = (ch.finalContent || ch.rawDraft || "").slice(0, 1800);
-      $("audiobook-player-bar")?.classList.remove("hidden");
-      $("audiobook-player-bar")?.classList.add("flex");
-      $("audiobook-chapter-label").textContent = `Loading Ch. ${ch.chapterNumber || state.reader.currentIndex + 1}…`;
-      state.audiobook.active = true;
+      ab.fetching = true;
+      setListenBtnLabel("Loading…");
+      updateAudiobookLabel();
       try {
-        const ttsPayload = { model: state.ttsModel, voice: state.ttsVoice, input: text, response_format: "mp3" };
-        if (state.ttsReadingStyle && !/tts-1(-hd)?$/i.test(state.ttsModel)) {
-          ttsPayload.instructions = state.ttsReadingStyle;
-        }
-        const res = await fetch("https://openrouter.ai/api/v1/audio/speech", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.apiKey}` },
-          body: JSON.stringify(ttsPayload)
-        });
-        if (!res.ok) throw new Error("Audio unavailable.");
-        const blob = await res.blob();
+        const blob = await fetchTtsChunk(ab.chunks[ab.chunkIndex]);
+        if (!ab.active) return;
         const url = URL.createObjectURL(blob);
-        state.audiobook.currentUrl = url;
+        if (ab.currentUrl) URL.revokeObjectURL(ab.currentUrl);
+        ab.currentUrl = url;
         const audio = $("audiobook-audio");
         audio.src = url;
+        audio.playbackRate = ab.rate || 1;
         await audio.play();
-        state.audiobook.playing = true;
-        $("audiobook-chapter-label").textContent = `Chapter ${ch.chapterNumber || state.reader.currentIndex + 1}: ${ch.title}`;
+        ab.fetching = false;
+        ab.playing = true;
         $("audiobook-play-pause-btn").textContent = "Pause";
+        setListenBtnLabel("Pause");
+        syncAudiobookModePlayPause();
+        updateAudiobookMode();
+        setupAudiobookMediaSession();
       } catch (err) {
+        ab.fetching = false;
         showToast("Could not play audio.");
         stopAudiobook();
       }
+    }
+    async function playAudiobookChapter(index) {
+      const chapters = state.reader.chapters || [];
+      if (!chapters.length || index < 0 || index >= chapters.length) return;
+      if (!state.apiKey) {
+        showToast("Add your OpenRouter API key in Voice Settings first.");
+        openVoiceSettings();
+        return;
+      }
+      const ch = chapters[index];
+      const text = ch.finalContent || ch.rawDraft || "";
+      const chunks = splitTextForTts(text);
+      if (!chunks.length) { showToast("No readable text in this chapter."); return; }
+      const ab = state.audiobook;
+      if (ab.currentUrl) { URL.revokeObjectURL(ab.currentUrl); ab.currentUrl = null; }
+      ab.active = true; ab.playing = false; ab.chapterIndex = index;
+      ab.chunks = chunks; ab.chunkIndex = 0;
+      state.reader.currentIndex = index;
+      renderReaderChapter(0);
+      $("audiobook-player-bar")?.classList.remove("hidden");
+      $("audiobook-player-bar")?.classList.add("flex");
+      showAudiobookMode();
+      playNextAudiobookChunk();
+    }
+    function toggleAudiobookPlayPause() {
+      const ab = state.audiobook;
+      const audio = $("audiobook-audio");
+      if (!ab.active || !audio) return;
+      if (ab.playing) { audio.pause(); ab.playing = false; $("audiobook-play-pause-btn").textContent = "Play"; setListenBtnLabel("Play"); }
+      else { audio.play(); ab.playing = true; $("audiobook-play-pause-btn").textContent = "Pause"; setListenBtnLabel("Pause"); }
+      syncAudiobookModePlayPause();
+      updateAudiobookMode();
+    }
+    $("listen-book-btn")?.addEventListener("click", async () => {
+      if (state.audiobook.fetching) return;
+      if (state.audiobook.active) { toggleAudiobookPlayPause(); return; }
+      playAudiobookChapter(state.reader.currentIndex);
     });
-
-    $("audiobook-play-pause-btn")?.addEventListener("click", () => $("listen-book-btn")?.click());
+    $("audiobook-play-pause-btn")?.addEventListener("click", toggleAudiobookPlayPause);
     $("audiobook-stop-btn")?.addEventListener("click", stopAudiobook);
+    $("audiobook-prev-btn")?.addEventListener("click", () => playAudiobookChapter(state.audiobook.chapterIndex - 1));
+    $("audiobook-next-btn")?.addEventListener("click", () => playAudiobookChapter(state.audiobook.chapterIndex + 1));
+    $("audiobook-speed-btn")?.addEventListener("click", () => {
+      const rates = [1, 1.25, 1.5, 0.75];
+      const ab = state.audiobook;
+      ab.rate = rates[(rates.indexOf(ab.rate || 1) + 1) % rates.length];
+      const audio = $("audiobook-audio");
+      if (audio) audio.playbackRate = ab.rate;
+      $("audiobook-speed-btn").textContent = `${ab.rate}x`;
+      if ($("audiobook-mode-speed-btn")) $("audiobook-mode-speed-btn").textContent = `${ab.rate}x`;
+    });
+    $("audiobook-audio")?.addEventListener("ended", () => {
+      state.audiobook.chunkIndex++;
+      state.audiobook.playing = false;
+      playNextAudiobookChunk();
+    });
+    $("audiobook-audio")?.addEventListener("error", () => {
+      if (state.audiobook.active) { showToast("Audio playback error."); stopAudiobook(); }
+    });
+    $("audiobook-mode-close-btn")?.addEventListener("click", hideAudiobookMode);
+    $("audiobook-mode-reader-btn")?.addEventListener("click", hideAudiobookMode);
+    $("audiobook-mode-stop-btn")?.addEventListener("click", stopAudiobook);
+    $("audiobook-mode-play-pause-btn")?.addEventListener("click", toggleAudiobookPlayPause);
+    $("audiobook-mode-prev-btn")?.addEventListener("click", () => playAudiobookChapter(state.audiobook.chapterIndex - 1));
+    $("audiobook-mode-next-btn")?.addEventListener("click", () => playAudiobookChapter(state.audiobook.chapterIndex + 1));
+    $("audiobook-mode-speed-btn")?.addEventListener("click", () => {
+      const rates = [1, 1.25, 1.5, 0.75];
+      const ab = state.audiobook;
+      ab.rate = rates[(rates.indexOf(ab.rate || 1) + 1) % rates.length];
+      const audio = $("audiobook-audio");
+      if (audio) audio.playbackRate = ab.rate;
+      $("audiobook-speed-btn").textContent = `${ab.rate}x`;
+      $("audiobook-mode-speed-btn").textContent = `${ab.rate}x`;
+    });
+    $("audiobook-expand-btn")?.addEventListener("click", showAudiobookMode);
+    $("audiobook-chapter-label")?.addEventListener("click", showAudiobookMode);
   </script>
 </body>
 </html>
