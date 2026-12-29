@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AgentPress" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.json" />
-  <title>AgentPress — Your AI Library</title>
+  <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
+  <title>AgentPress — Reader</title>
 
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -92,7 +92,7 @@
       padding: 8px 10px;
     }
 
-    /* Subtle generating animation */
+    /* Subtle loading animation */
     @keyframes pageTurn {
       0% { transform: rotateY(0deg); opacity: 0.9; }
       50% { transform: rotateY(-180deg); opacity: 0.45; }
@@ -114,7 +114,7 @@
     .reader-theme-light { background-color: #faf9f6; color: #1b1a18; }
     .reader-prose p { margin-bottom: 1.2em; line-height: 1.78; }
 
-    /* Paginated Real-Book Canvas (No vertical scrolling) */
+    /* Paginated Real-Book Canvas */
     #reader-page-viewport {
       overflow: hidden;
       position: relative;
@@ -145,6 +145,26 @@
     </div>
   </div>
 
+  <!-- INSTALL HELP MODAL (Fallback for browsers without native prompt) -->
+  <div id="install-help-modal" class="fixed inset-0 z-[115] hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-ink-900 border border-ink-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-serif text-xl font-medium text-paper-50">Install AgentPress</h3>
+          <p class="text-xs text-paper-400 mt-1">Read your books fullscreen like a native app.</p>
+        </div>
+        <button id="install-help-close" type="button" class="p-2 rounded-full bg-ink-850 text-paper-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-4 rounded-2xl bg-ink-950 border border-ink-800 space-y-2 text-xs text-paper-200 leading-relaxed">
+        <p><strong class="text-paper-50">iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon at the bottom of Safari, then select <strong>Add to Home Screen</strong>.</p>
+        <p><strong class="text-paper-50">Android / Desktop (Chrome):</strong> Tap the browser menu (<strong>⋮</strong>) and select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      </div>
+      <button id="install-help-ok" type="button" class="w-full py-3 rounded-2xl bg-paper-50 text-ink-950 text-xs font-semibold">Got it</button>
+    </div>
+  </div>
+
   <!-- LOADING SPLASH -->
   <div id="auth-loading" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink-950">
     <div class="book-loader mb-4">
@@ -156,7 +176,7 @@
   </div>
 
   <!-- =====================================================================
-       AUTH VIEW (Clean Consumer Onboarding)
+       AUTH VIEW (Consumer Onboarding)
        ===================================================================== -->
   <section id="auth-view" class="hidden min-h-screen flex flex-col justify-between p-6 pb-safe bg-ink-950">
     <div class="flex-1 flex flex-col justify-center max-w-sm w-full mx-auto">
@@ -167,7 +187,7 @@
           </svg>
         </div>
         <h1 class="font-serif text-3xl font-medium tracking-tight text-paper-50">AgentPress</h1>
-        <p class="text-sm text-paper-400 mt-1.5">Your personal AI bookshelf &amp; audiobook reader.</p>
+        <p class="text-sm text-paper-400 mt-1.5">Discover and read books from the marketplace.</p>
       </div>
 
       <div class="bg-ink-900 border border-ink-800 rounded-3xl p-6 shadow-xl">
@@ -208,42 +228,45 @@
   </section>
 
   <!-- =====================================================================
-       MAIN CONSUMER APP SHELL (Library + Bottom Tab Bar)
+       MAIN CONSUMER APP SHELL (Read-Only Library + Marketplace + Account)
        ===================================================================== -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- Minimal Mobile Top Bar -->
+    <!-- Minimal Mobile Top Bar with Quick Install Button -->
     <header class="sticky top-0 z-30 bg-ink-950/90 backdrop-blur-md border-b border-ink-800/60 px-5 h-14 flex items-center justify-between w-full max-w-3xl mx-auto">
       <div class="flex items-baseline gap-2.5">
-        <h1 class="font-serif text-xl font-medium tracking-tight text-paper-50">Library</h1>
+        <h1 id="topbar-title" class="font-serif text-xl font-medium tracking-tight text-paper-50">Library</h1>
         <span id="shelf-count-label" class="text-xs text-paper-500">0 books</span>
       </div>
-      <div id="topbar-writing-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-ink-900 border border-emerald-800/50 text-[11px] text-emerald-300">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="topbar-writing-text">Writing…</span>
-      </div>
+      <button id="topbar-install-btn" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper-50 text-ink-950 text-[11px] font-semibold active:scale-95 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        <span>Install</span>
+      </button>
     </header>
 
     <!-- Main Content Views -->
     <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-28 flex flex-col items-center">
-      <!-- TAB 1: BOOKSHELF -->
+      <!-- TAB 1: BOOKSHELF (Read-only) -->
       <div id="tab-library" class="w-full">
-        <div id="library-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-7 w-full mx-auto">
-          <!-- Books rendered dynamically -->
-        </div>
+        <div id="library-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-7 w-full mx-auto"></div>
         <div id="empty-library-state" class="hidden py-20 text-center space-y-4">
           <div class="w-14 h-14 rounded-2xl bg-ink-900 border border-ink-800 mx-auto flex items-center justify-center text-paper-400">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
             </svg>
           </div>
           <div>
             <h2 class="font-serif text-xl text-paper-100">Your shelf is empty</h2>
-            <p class="text-xs text-paper-400 mt-1">Tap Create below to write your first book.</p>
+            <p class="text-xs text-paper-400 mt-1">Browse the Marketplace to add books to your library.</p>
           </div>
+          <button id="empty-browse-marketplace-btn" type="button" class="px-5 py-2.5 rounded-2xl bg-paper-50 text-ink-950 text-xs font-semibold active:scale-95 transition">
+            Explore Marketplace
+          </button>
         </div>
       </div>
 
-      <!-- TAB: MARKETPLACE -->
+      <!-- TAB 2: MARKETPLACE -->
       <div id="tab-marketplace" class="hidden space-y-5 w-full">
         <div class="flex items-center justify-between gap-3">
           <div>
@@ -253,26 +276,28 @@
           <button id="refresh-marketplace-btn" type="button" class="px-3 py-2 rounded-xl bg-ink-850 hover:bg-ink-800 border border-ink-700/70 text-xs font-medium text-paper-100 transition">Refresh</button>
         </div>
         <input id="marketplace-search" type="text" placeholder="Search marketplace…" class="w-full px-4 py-3 rounded-2xl bg-ink-900 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
-        <div class="hidden"></div>
         <div id="marketplace-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-7 w-full mx-auto"></div>
         <div id="empty-marketplace-state" class="hidden py-16 text-center space-y-3">
           <p class="font-serif text-lg text-paper-100">No books in the marketplace yet</p>
-          <p class="text-xs text-paper-400">Check back soon for new books.</p>
+          <p class="text-xs text-paper-400">Check back soon for new releases.</p>
         </div>
       </div>
 
-      <!-- TAB 2: ACCOUNT / PROFILE -->
+      <!-- TAB 3: ACCOUNT / INSTALL -->
       <div id="tab-account" class="hidden space-y-4 w-full max-w-md mx-auto">
         <div class="p-5 rounded-3xl bg-ink-900 border border-ink-800 space-y-4">
           <div id="account-email-secret-trigger" class="cursor-pointer select-none">
             <div class="text-xs text-paper-500 uppercase tracking-wider">Signed in as</div>
             <div id="user-email-display" class="text-sm font-medium text-paper-50 mt-1 truncate">user@example.com</div>
           </div>
-          <button id="install-pwa-btn" type="button" class="hidden w-full py-3 rounded-2xl bg-paper-50 active:scale-[0.98] text-ink-950 text-xs font-semibold transition">
-            Install App
+          <button id="install-pwa-btn" type="button" class="hidden w-full py-3 rounded-2xl bg-paper-50 active:scale-[0.98] text-ink-950 text-xs font-semibold transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Install AgentPress App</span>
           </button>
           <div id="install-pwa-ios-note" class="hidden p-3 rounded-2xl bg-ink-950 border border-ink-800 text-[11px] text-paper-400 leading-relaxed text-center">
-            To install: tap the Share button, then “Add to Home Screen”.
+            To install on iPhone/iPad: tap the <strong>Share</strong> button, then <strong>“Add to Home Screen”</strong>.
           </div>
           <button id="refresh-library-btn" class="w-full py-3 rounded-2xl bg-ink-850 hover:bg-ink-800 text-xs font-medium text-paper-100 transition">
             Sync Bookshelf
@@ -284,9 +309,9 @@
       </div>
     </main>
 
-    <!-- NATIVE MOBILE BOTTOM NAVIGATION -->
+    <!-- NATIVE MOBILE BOTTOM NAVIGATION (3 Clean Consumer Tabs) -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 bg-ink-950/92 backdrop-blur-xl border-t border-ink-800/80 nav-safe">
-      <div class="max-w-md mx-auto grid grid-cols-4 h-16 items-center">
+      <div class="max-w-md mx-auto grid grid-cols-3 h-16 items-center">
         <button id="nav-library-btn" class="flex flex-col items-center justify-center gap-1 text-paper-50 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
@@ -301,14 +326,6 @@
           <span class="text-[10px] font-medium">Marketplace</span>
         </button>
 
-        <button id="nav-create-btn" class="flex flex-col items-center justify-center -mt-4">
-          <span class="w-12 h-12 rounded-full bg-paper-50 text-ink-950 shadow-xl flex items-center justify-center active:scale-95 transition">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-          </span>
-        </button>
-
         <button id="nav-account-btn" class="flex flex-col items-center justify-center gap-1 text-paper-500 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
@@ -317,63 +334,6 @@
         </button>
       </div>
     </nav>
-  </div>
-
-  <!-- =====================================================================
-       BOTTOM SHEET: CREATE NEW BOOK (Consumer-Simple)
-       ===================================================================== -->
-  <div id="create-book-modal" class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
-    <div class="bg-ink-900 border-t sm:border border-ink-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="px-6 pt-5 pb-4 border-b border-ink-800 flex items-center justify-between">
-        <div>
-          <h2 class="font-serif text-xl font-medium text-paper-50">New Story</h2>
-          <p class="text-xs text-paper-400">Tell us your idea and we'll write the book.</p>
-        </div>
-        <button id="btn-close-create" class="p-2 rounded-full bg-ink-850 text-paper-400">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </div>
-
-      <form id="new-book-form" class="p-6 space-y-5 overflow-y-auto pb-safe">
-        <div>
-          <label for="book-premise" class="block text-xs font-medium text-paper-200 mb-2">What is your book about?</label>
-          <textarea id="book-premise" rows="4" required placeholder="A detective in a flooded coastal city discovers a letter from the future…"
-            class="w-full px-4 py-3.5 rounded-2xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400 leading-relaxed"></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="book-genre" class="block text-xs font-medium text-paper-200 mb-2">Genre</label>
-            <select id="book-genre" class="w-full px-4 py-3 rounded-2xl bg-ink-950 border border-ink-800 text-sm text-paper-50 focus:outline-none focus:border-paper-400">
-              <option value="Literary Fiction">Literary Fiction</option>
-              <option value="Science Fiction">Science Fiction</option>
-              <option value="Epic Fantasy">Epic Fantasy</option>
-              <option value="Psychological Thriller">Thriller</option>
-              <option value="Mystery / Noir">Mystery / Noir</option>
-              <option value="Romance / Drama">Romance / Drama</option>
-              <option value="Historical Fiction">Historical Fiction</option>
-            </select>
-          </div>
-          <div>
-            <label for="book-title" class="block text-xs font-medium text-paper-200 mb-2">Title <span class="text-paper-500 font-normal">(optional)</span></label>
-            <input id="book-title" type="text" placeholder="Auto-titled if blank"
-              class="w-full px-4 py-3 rounded-2xl bg-ink-950 border border-ink-800 text-sm text-paper-50 placeholder-paper-500 focus:outline-none focus:border-paper-400" />
-          </div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-ink-950 border border-ink-800 space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-paper-400">Book Length</span>
-            <span id="pages-badge" class="font-medium text-paper-50">40 pages (~8 chapters)</span>
-          </div>
-          <input id="book-pages" type="range" min="15" max="120" step="5" value="40" class="w-full accent-paper-100" />
-        </div>
-
-        <button type="submit" class="w-full py-3.5 rounded-2xl bg-paper-50 active:scale-[0.98] text-ink-950 font-semibold text-sm transition">
-          Start Writing Book
-        </button>
-      </form>
-    </div>
   </div>
 
   <!-- HIDDEN AI VOICE SETTINGS MODAL (Long-press email in Account) -->
@@ -536,7 +496,7 @@
   </div>
 
   <!-- =====================================================================
-       APP LOGIC (Firebase Auth/Firestore + Background Generation)
+       APP LOGIC (Consumer Reader + Marketplace + PWA Install)
        ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -545,7 +505,7 @@
       createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs
+      getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -565,6 +525,7 @@
       user: null,
       authMode: "login",
       books: [],
+      libraryBookIds: [],
       marketplaceBooks: [],
       marketplaceQuery: "",
       pwaDeferredPrompt: null,
@@ -581,72 +542,110 @@
         fontSizePx: 18,
         showingCover: false
       },
-      audiobook: { active: false, playing: false, chunks: [], chunkIndex: 0, currentUrl: null, audio: null }
+      audiobook: { active: false, playing: false, currentUrl: null }
     };
 
     const $ = (id) => document.getElementById(id);
 
-    // --- PWA Install (Account menu) ---
+    // --- DYNAMIC IN-MEMORY MANIFEST (Single-File PWA Install Support) ---
+    function injectInlineManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f0f0e"/><path d="M256 152c-34-26-78-36-124-28v218c46-8 90 2 124 28 34-26 78-36 124-28V124c-46-8-90 2-124 28z" fill="none" stroke="#f5f2eb" stroke-width="22" stroke-linejoin="round"/><line x1="256" y1="152" x2="256" y2="370" stroke="#f5f2eb" stroke-width="20"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: "AgentPress Reader",
+        short_name: "AgentPress",
+        description: "Discover and read books from the AgentPress marketplace.",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f0f0e",
+        theme_color: "#0f0f0e",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestLink = $("pwa-manifest-link");
+      if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+    }
+    injectInlineManifest();
+
+    // --- PWA INSTALL FLOW (Header + Account) ---
     function isPwaStandalone() {
       return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
     }
     function isIosDevice() {
-      return /iphone|ipad|ipod/i.test(window.navigator.userAgent || "") || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+      return /iphone|ipad|ipod/i.test(window.navigator.userAgent || "") ||
+        (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
     }
-    function updateInstallPwaButton() {
-      const btn = $("install-pwa-btn");
+    function updateInstallPwaButtons() {
+      const accountBtn = $("install-pwa-btn");
+      const topbarBtn = $("topbar-install-btn");
       const note = $("install-pwa-ios-note");
-      if (!btn) return;
+
       if (isPwaStandalone()) {
-        btn.classList.add("hidden");
-        if (note) note.classList.add("hidden");
+        accountBtn?.classList.add("hidden");
+        topbarBtn?.classList.add("hidden");
+        topbarBtn?.classList.remove("flex");
+        note?.classList.add("hidden");
         return;
       }
+
+      if (topbarBtn) {
+        topbarBtn.classList.remove("hidden");
+        topbarBtn.classList.add("flex");
+      }
+
       if (state.pwaDeferredPrompt) {
-        btn.classList.remove("hidden");
-        if (note) note.classList.add("hidden");
+        accountBtn?.classList.remove("hidden");
+        note?.classList.add("hidden");
       } else if (isIosDevice()) {
-        btn.classList.add("hidden");
-        if (note) note.classList.remove("hidden");
+        accountBtn?.classList.remove("hidden");
+        note?.classList.remove("hidden");
       } else {
-        btn.classList.remove("hidden");
-        if (note) note.classList.add("hidden");
+        accountBtn?.classList.remove("hidden");
+        note?.classList.add("hidden");
       }
     }
     async function handleInstallPwa() {
       if (state.pwaDeferredPrompt) {
         try {
+          state.pwaDeferredPrompt.prompt();
           const choice = await state.pwaDeferredPrompt.userChoice;
           if (choice && choice.outcome === "accepted") showToast("Installing AgentPress…");
         } catch (_) {}
         state.pwaDeferredPrompt = null;
-        updateInstallPwaButton();
+        updateInstallPwaButtons();
         return;
       }
-      if (isIosDevice()) {
-        const note = $("install-pwa-ios-note");
-        if (note) note.classList.remove("hidden");
-        showToast("Use Share → Add to Home Screen to install.");
-        return;
-      }
-      showToast("Use your browser menu → Install app / Add to Home Screen.");
+      $("install-help-modal")?.classList.remove("hidden");
+      $("install-help-modal")?.classList.add("flex");
     }
     function setupPwaInstall() {
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         state.pwaDeferredPrompt = e;
-        updateInstallPwaButton();
+        updateInstallPwaButtons();
       });
       window.addEventListener("appinstalled", () => {
         state.pwaDeferredPrompt = null;
-        updateInstallPwaButton();
-        showToast("AgentPress installed.");
+        updateInstallPwaButtons();
+        showToast("AgentPress installed!");
       });
       $("install-pwa-btn")?.addEventListener("click", handleInstallPwa);
+      $("topbar-install-btn")?.addEventListener("click", handleInstallPwa);
+      $("install-help-close")?.addEventListener("click", () => {
+        $("install-help-modal")?.classList.add("hidden");
+        $("install-help-modal")?.classList.remove("flex");
+      });
+      $("install-help-ok")?.addEventListener("click", () => {
+        $("install-help-modal")?.classList.add("hidden");
+        $("install-help-modal")?.classList.remove("flex");
+      });
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(() => {});
       }
-      updateInstallPwaButton();
+      updateInstallPwaButtons();
     }
     setupPwaInstall();
 
@@ -659,23 +658,6 @@
       setTimeout(() => { t.classList.add("opacity-0"); setTimeout(() => t.remove(), 300); }, 3000);
     }
 
-    function customConfirm(title, message, okLabel = "Confirm") {
-      return new Promise((resolve) => {
-        $("confirm-title").textContent = title;
-        $("confirm-message").textContent = message;
-        $("confirm-ok-btn").textContent = okLabel;
-        $("confirm-modal").classList.remove("hidden");
-        $("confirm-modal").classList.add("flex");
-        const done = (val) => {
-          $("confirm-modal").classList.add("hidden");
-          $("confirm-modal").classList.remove("flex");
-          resolve(val);
-        };
-        $("confirm-ok-btn").onclick = () => done(true);
-        $("confirm-cancel-btn").onclick = () => done(false);
-      });
-    }
-
     function escapeHtml(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
@@ -686,25 +668,24 @@
       $("tab-library").classList.toggle("hidden", tab !== "library");
       $("tab-marketplace").classList.toggle("hidden", tab !== "marketplace");
       $("tab-account").classList.toggle("hidden", tab !== "account");
+
       $("nav-library-btn").classList.toggle("text-paper-50", tab === "library");
       $("nav-library-btn").classList.toggle("text-paper-500", tab !== "library");
       $("nav-marketplace-btn").classList.toggle("text-paper-50", tab === "marketplace");
       $("nav-marketplace-btn").classList.toggle("text-paper-500", tab !== "marketplace");
       $("nav-account-btn").classList.toggle("text-paper-50", tab === "account");
       $("nav-account-btn").classList.toggle("text-paper-500", tab !== "account");
+
+      const titles = { library: "Library", marketplace: "Marketplace", account: "Account" };
+      $("topbar-title").textContent = titles[tab] || "Library";
+      $("shelf-count-label").classList.toggle("hidden", tab !== "library");
+
       if (tab === "marketplace") loadMarketplace();
     }
     $("nav-library-btn").addEventListener("click", () => switchTab("library"));
     $("nav-marketplace-btn").addEventListener("click", () => switchTab("marketplace"));
     $("nav-account-btn").addEventListener("click", () => switchTab("account"));
-    $("nav-create-btn").addEventListener("click", () => {
-      $("create-book-modal").classList.remove("hidden");
-      $("create-book-modal").classList.add("flex");
-    });
-    $("btn-close-create").addEventListener("click", () => {
-      $("create-book-modal").classList.add("hidden");
-      $("create-book-modal").classList.remove("flex");
-    });
+    $("empty-browse-marketplace-btn")?.addEventListener("click", () => switchTab("marketplace"));
 
     // --- AUTH ---
     function setAuthMode(mode) {
@@ -767,10 +748,32 @@
     async function loadLibrary() {
       if (!state.user) return;
       try {
-        const snap = await getDocs(collection(db, "users", state.user.uid, "books"));
-        const list = [];
-        snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
-        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        // 1. Load saved shelf IDs from users/{uid}/settings/shelf
+        const shelfSnap = await getDoc(doc(db, "users", state.user.uid, "settings", "shelf"));
+        const savedIds = shelfSnap.exists() ? (shelfSnap.data().bookIds || []) : [];
+        state.libraryBookIds = savedIds;
+
+        const byId = new Map();
+
+        // 2. Load books owned by the user (if any)
+        try {
+          const ownedSnap = await getDocs(
+            query(collection(db, "marketplace"), where("ownerId", "==", state.user.uid))
+          );
+          ownedSnap.forEach((d) => byId.set(d.id, { id: d.id, ...d.data() }));
+        } catch (_) {}
+
+        // 3. Load each book added from Marketplace by its ID
+        for (const bookId of savedIds) {
+          if (byId.has(bookId)) continue;
+          try {
+            const bSnap = await getDoc(doc(db, "marketplace", bookId));
+            if (bSnap.exists()) byId.set(bSnap.id, { id: bSnap.id, ...bSnap.data() });
+          } catch (_) {}
+        }
+
+        const list = Array.from(byId.values());
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         state.books = list;
         renderLibrary();
       } catch (err) {
@@ -798,9 +801,7 @@
       for (const book of state.books) {
         const total = Math.max(1, book.outline?.length || book.targetChapterCount || 1);
         const readIdx = Math.min(Math.max(0, book.readingChapterIndex || 0), total);
-        const pct = book.status === "completed"
-          ? Math.min(100, Math.round(((readIdx + 1) / total) * 100))
-          : Math.min(100, Math.round(((book.currentChapterIndex || 0) / total) * 100));
+        const pct = Math.min(100, Math.round(((readIdx + 1) / total) * 100));
 
         const card = document.createElement("div");
         card.className = "group flex flex-col cursor-pointer";
@@ -820,7 +821,7 @@
                 <div class="h-full bg-paper-100 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
               </div>
               <div class="flex items-center justify-between text-[10px] text-paper-400">
-                <span>${book.status === "completed" ? `${pct}% read` : "Writing…"}</span>
+                <span>${pct}% read</span>
               </div>
             </div>
           </div>
@@ -830,28 +831,16 @@
       }
     }
 
-    // --- MARKETPLACE (View + Add Books) ---
+    // --- MARKETPLACE (Browse + Add Books to Library) ---
     async function loadMarketplace() {
       if (!state.user) return;
       try {
-        const snap = await getDocs(collection(db, "marketplace"));
+        const snap = await getDocs(
+          query(collection(db, "marketplace"), where("isPublished", "==", true))
+        );
         const list = [];
         snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
-        for (const b of list) {
-          const d = getMarketplaceDescription(b);
-          if (d) b.description = d;
-          if (!d && b.sourceBookId) {
-            try {
-              const srcPath = b.sourceUserId ? ["users", b.sourceUserId, "books", b.sourceBookId] : ["books", b.sourceBookId];
-              const srcSnap = await getDoc(doc(db, ...srcPath));
-              if (srcSnap.exists()) {
-                const sd = getMarketplaceDescription(srcSnap.data());
-                if (sd) b.description = sd;
-              }
-            } catch (_) {}
-          }
-        }
-        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        list.sort((a, b) => (b.publishedAt || b.createdAt || 0) - (a.publishedAt || a.createdAt || 0));
         state.marketplaceBooks = list;
       } catch (err) {
         console.error("Failed to load marketplace:", err);
@@ -869,7 +858,7 @@
         if (v && typeof v === "object") return pick(v.description || v.text || v.content || v.body || v.value || v.summary || v.synopsis || v.blurb || v.short || v.long || v.full || v.main || "");
         return "";
       };
-      const keys = ["description","bookDescription","aiDescription","generatedDescription","marketplaceDescription","listingDescription","storeDescription","productDescription","shortDescription","longDescription","fullDescription","synopsis","bookSynopsis","summary","bookSummary","blurb","bookBlurb","overview","bookOverview","about","aboutBook","aboutThisBook","aboutTheBook","logline","pitch","tagline","premise","bookPremise","storyPremise","storyDescription","descriptionText","desc","excerpt","preview","intro","introduction","details","info","content","story","idea","prompt","userPrompt","input","note","notes","backCover","backCoverText","coverDescription","marketingDescription","aiGeneratedDescription","generatedSynopsis","aiSynopsis","aiSummary","aiBlurb","aiOverview","enhancedDescription","expandedDescription","generatedPremise","text","body","book_description","ai_description","short_description","long_description","full_description","book_synopsis","book_summary","book_blurb","book_overview","story_description","description_text","back_cover","back_cover_text","cover_description","marketing_description","ai_generated_description","generated_synopsis","ai_synopsis","ai_summary","ai_blurb","ai_overview","enhanced_description","expanded_description","generated_premise","aiGeneratedContent","generatedContent","aiContent","generatedText","aiText","bookContent","bookText","longDescriptionText","shortDescriptionText"];
+      const keys = ["description","bookDescription","aiDescription","generatedDescription","marketplaceDescription","listingDescription","storeDescription","productDescription","shortDescription","longDescription","fullDescription","synopsis","bookSynopsis","summary","bookSummary","blurb","bookBlurb","overview","bookOverview","about","aboutBook","aboutThisBook","aboutTheBook","logline","pitch","tagline","premise","bookPremise","storyPremise","storyDescription","descriptionText","desc","excerpt","preview","intro","introduction","details","info","content","story","idea","prompt","userPrompt","input","note","notes","backCover","backCoverText","coverDescription","marketingDescription","aiGeneratedDescription","generatedSynopsis","aiSynopsis","aiSummary","aiBlurb","aiOverview","enhancedDescription","expandedDescription","generatedPremise","text","body"];
       for (const k of keys) {
         const t = pick(book[k]);
         if (t) return t;
@@ -902,14 +891,13 @@
       for (let i = 1; i <= 5; i++) out += `<span class="${i <= full ? "text-amber-300" : "text-paper-500"}">★</span>`;
       return out;
     }
-    let currentMarketplaceBook = null;
+
     function openMarketplaceDetail(book) {
       if (!book) return;
-      currentMarketplaceBook = book;
       const rating = getMarketplaceRating(book);
       const count = getMarketplaceRatingCount(book);
       const desc = getMarketplaceDescription(book);
-      const owned = state.books.some((b) => b.sourceMarketplaceId === book.id);
+      const owned = (state.libraryBookIds || []).includes(book.id) || state.books.some((b) => b.id === book.id || b.sourceMarketplaceId === book.id);
       const cover = $("marketplace-detail-cover");
       if (cover) cover.innerHTML = book.coverSvg ? `<div class="book-cover-art">${book.coverSvg}</div>` : `<div class="p-4 text-center"><div class="text-[10px] uppercase tracking-[0.2em] text-paper-400 mb-3">${escapeHtml(book.genre || "Fiction")}</div><h3 class="font-serif text-lg text-paper-50 leading-tight">${escapeHtml(book.title || "Untitled")}</h3></div>`;
       if ($("marketplace-detail-title")) $("marketplace-detail-title").textContent = book.title || "Untitled";
@@ -931,7 +919,6 @@
     function closeMarketplaceDetail() {
       $("marketplace-detail-modal")?.classList.add("hidden");
       $("marketplace-detail-modal")?.classList.remove("flex");
-      currentMarketplaceBook = null;
     }
 
     function renderMarketplace() {
@@ -943,7 +930,7 @@
       grid.innerHTML = "";
       if (empty) empty.classList.toggle("hidden", filtered.length !== 0);
       for (const book of filtered) {
-        const owned = state.books.some((b) => b.sourceMarketplaceId === book.id);
+        const owned = (state.libraryBookIds || []).includes(book.id) || state.books.some((b) => b.id === book.id || b.sourceMarketplaceId === book.id);
         const rating = getMarketplaceRating(book);
         const count = getMarketplaceRatingCount(book);
         const desc = getMarketplaceDescription(book);
@@ -983,60 +970,25 @@
 
     async function addMarketplaceBookToLibrary(marketplaceBook) {
       if (!state.user || !marketplaceBook) return;
-      if (state.books.some((b) => b.sourceMarketplaceId === marketplaceBook.id)) {
+      const savedIds = state.libraryBookIds || [];
+      if (savedIds.includes(marketplaceBook.id)) {
         showToast("Already in your library.");
         return;
       }
+      const nextIds = [...savedIds, marketplaceBook.id];
+      state.libraryBookIds = nextIds;
       try {
-        const newRef = doc(collection(db, "users", state.user.uid, "books"));
-        const { id: _mid, ...rest } = marketplaceBook;
-        await setDoc(newRef, {
-          ...rest,
-          sourceMarketplaceId: marketplaceBook.id,
-          status: marketplaceBook.status || "completed",
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        });
-        try {
-          const chSnap = await getDocs(collection(db, "marketplace", marketplaceBook.id, "chapters"));
-          for (const chDoc of chSnap.docs) {
-            await setDoc(doc(db, "users", state.user.uid, "books", newRef.id, "chapters", chDoc.id), chDoc.data());
-          }
-        } catch (_) {}
+        await setDoc(
+          doc(db, "users", state.user.uid, "settings", "shelf"),
+          { bookIds: nextIds, updatedAt: Date.now() },
+          { merge: true }
+        );
         await loadLibrary();
         renderMarketplace();
         showToast("Added to your library.");
       } catch (err) {
         console.error("Failed to add marketplace book:", err);
         showToast("Could not add book.");
-      }
-    }
-
-    async function publishBookToMarketplace(bookId) {
-      if (!state.user || !bookId) return;
-      const book = state.books.find((b) => b.id === bookId);
-      if (!book) return;
-      try {
-        const newRef = doc(collection(db, "marketplace"));
-        const { id: _bid, ...rest } = book;
-        await setDoc(newRef, {
-          ...rest,
-          sourceUserId: state.user.uid,
-          sourceBookId: book.id,
-          publishedAt: Date.now(),
-          createdAt: book.createdAt || Date.now()
-        });
-        try {
-          const chSnap = await getDocs(collection(db, "users", state.user.uid, "books", book.id, "chapters"));
-          for (const chDoc of chSnap.docs) {
-            await setDoc(doc(db, "marketplace", newRef.id, "chapters", chDoc.id), chDoc.data());
-          }
-        } catch (_) {}
-        await loadMarketplace();
-        showToast("Published to marketplace.");
-      } catch (err) {
-        console.error("Failed to publish book:", err);
-        showToast("Could not publish book.");
       }
     }
 
@@ -1106,24 +1058,12 @@
       showToast("Voice settings saved.");
     });
 
-    $("book-pages")?.addEventListener("input", (e) => {
-      const pages = Number(e.target.value) || 40;
-      const chapters = Math.max(3, Math.round(pages / 5));
-      $("pages-badge").textContent = `${pages} pages (~${chapters} chapters)`;
-    });
-
     // --- READER (Paginated Real-Book Mode + One-Time Full-Screen Cover) ---
     async function saveReadingProgress(book, chapterIndex) {
       if (!state.user || !book) return;
       book.readingChapterIndex = chapterIndex;
       const idx = state.books.findIndex((b) => b.id === book.id);
       if (idx !== -1) state.books[idx].readingChapterIndex = chapterIndex;
-      try {
-        await updateDoc(doc(db, "users", state.user.uid, "books", book.id), {
-          readingChapterIndex: chapterIndex,
-          updatedAt: Date.now()
-        });
-      } catch (_) {}
       renderLibrary();
     }
 
@@ -1140,7 +1080,7 @@
       if (!viewport || !track) return;
 
       const width = viewport.clientWidth || window.innerWidth;
-      const padX = 28; // matches px-7
+      const padX = 28;
       const colWidth = Math.max(120, width - padX * 2);
       const colGap = padX * 2;
 
@@ -1148,7 +1088,6 @@
       track.style.columnGap = `${colGap}px`;
       track.style.transform = "translateX(0px)";
 
-      // Measure total pages after layout
       requestAnimationFrame(() => {
         const stride = colWidth + colGap;
         const total = Math.max(1, Math.round(track.scrollWidth / stride));
@@ -1167,7 +1106,7 @@
       const ch = chapters[currentIndex];
       $("reader-footer-chapter").textContent = ch ? `Ch. ${ch.chapterNumber || currentIndex + 1} · ${ch.title}` : "";
       $("reader-footer-page").textContent = `Page ${pageIndex + 1} / ${totalPages}`;
-      $("reader-page-indicator").textContent = chapters.length ? `Chapter ${currentIndex + 1} of ${chapters.length}` : "In progress";
+      $("reader-page-indicator").textContent = chapters.length ? `Chapter ${currentIndex + 1} of ${chapters.length}` : "Loading…";
     }
 
     function turnPage(delta) {
@@ -1192,9 +1131,14 @@
     }
 
     async function openReader(book) {
-      const snap = await getDocs(collection(db, "users", state.user.uid, "books", book.id, "chapters"));
-      const chapters = [];
-      snap.forEach((d) => chapters.push({ id: d.id, ...d.data() }));
+      let chapters = [];
+      try {
+        const snap = await getDocs(collection(db, "marketplace", book.id, "chapters"));
+        snap.forEach((d) => chapters.push({ id: d.id, ...d.data() }));
+      } catch (_) {}
+      if (!chapters.length && Array.isArray(book.chapters)) {
+        chapters = book.chapters.map((c, i) => ({ id: String(c.chapterNumber || i + 1), ...c }));
+      }
       chapters.sort((a, b) => (a.chapterNumber || Number(a.id)) - (b.chapterNumber || Number(b.id)));
 
       const startIndex = Math.min(Math.max(0, book.readingChapterIndex || 0), Math.max(0, chapters.length - 1));
@@ -1215,7 +1159,6 @@
       const sel = $("reader-mobile-select");
       sel.innerHTML = chapters.map((c, i) => `<option value="${i}">Chapter ${c.chapterNumber || i + 1}: ${escapeHtml(c.title)}</option>`).join("");
 
-      // Populate full-screen cover splash (only shown once on open)
       const splashArt = $("reader-cover-splash-art");
       if (book.coverSvg) {
         splashArt.innerHTML = book.coverSvg;
@@ -1238,8 +1181,8 @@
       el.style.fontSize = `${fontSizePx}px`;
 
       if (!chapters.length) {
-        el.innerHTML = `<p class="opacity-60 italic text-center py-12">This book is still being written.</p>`;
-        $("reader-page-indicator").textContent = "In progress";
+        el.innerHTML = `<p class="opacity-60 italic text-center py-12">No chapters available for this book.</p>`;
+        $("reader-page-indicator").textContent = "Empty";
         return;
       }
       const ch = chapters[currentIndex];
@@ -1252,14 +1195,10 @@
       saveReadingProgress(book, currentIndex);
     }
 
-    // Cover splash tap & swipe to start
     $("reader-cover-splash")?.addEventListener("click", dismissCoverSplash);
-
-    // Tap zones
     $("reader-tap-prev")?.addEventListener("click", () => turnPage(-1));
     $("reader-tap-next")?.addEventListener("click", () => turnPage(1));
 
-    // Touch swipe support on reader viewport & cover
     let touchStartX = 0;
     const handleTouchStart = (e) => { touchStartX = e.changedTouches[0].clientX; };
     const handleTouchEnd = (e) => {
@@ -1271,7 +1210,6 @@
     $("reader-cover-splash")?.addEventListener("touchstart", handleTouchStart, { passive: true });
     $("reader-cover-splash")?.addEventListener("touchend", handleTouchEnd, { passive: true });
 
-    // Re-paginate cleanly on orientation change / resize
     window.addEventListener("resize", () => {
       if (!$("reader-modal")?.classList.contains("hidden") && !state.reader.showingCover) {
         paginateChapter(state.reader.pageIndex);
